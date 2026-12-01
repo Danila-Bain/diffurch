@@ -1,69 +1,71 @@
-# Version 0.0.4
+# Changelog
 
-- Remove `Equation` in favor of `Solver` builder pattern setters.
-- Move `Solver::run` arguments to `Solver` setters.
-- Add `Solver::initial_disco` field and setter, which are initially delay propagated points
-- Add `loc::Periodic` for periodic events
+## Unreleased
 
+Development since 0.0.3. The previous changelog called the first changes in this section 0.0.4. The package manifest still reads 0.0.3.
 
-# Version 0.0.3 : Ergonomics enchancment, experimental discontinuity propagation, minor functionality extension
+### Solver API
 
-- Add `state_fn!` and `mut_state_fn!` convenience macros.
-- Make other convenience macros accept `_` for argument names in closures.
-- Remove equation-type specific methods in `Event` and `Filter`
-- In `StateCoordFn` class, replace use of `RKState` with `impl State`
-- Add `prev` and `prev_d` methods for `StateCoordFn`s
-- Add events to `Equation` struct, which are merged with `loc_events` in `Solver`. Add method `loc` to add located event without a callback (primary use: discontinuity handling), and `on_loc` which is similar to `Solver::on_loc`.
-- Remove `Box` usage from `State::coord_fns`.
-- Add `DDEMutStateFnMut`, which allows state-mutating events which have (non-mutating) access to history.
-- Add `d_prev` method for a `State` for free evaluation of derivative of the state at the beginning of the last computed step.
-- Rename `Equation::with_delay` method into `Equation::max_delay`
-- Add methods like `Equation::delay` to specify delays in the equation (for discontinuity propagation and history length inference)
-- Restructure `Loc` struct into tuple struct `Loc(StateFunction, DetectionMethod, LocationMethod)` (pseudocode)
-- Add experimental propagation of discontinuities
+- Replaced `Equation` with methods on the `Solver` builder. Set the equation, initial condition, and interval on the builder, then call `run()` to obtain the final state.
+- Made the solver generic over time and state types. The state can be a scalar, a compatible `nalgebra` vector, or a custom type satisfying `RealVectorSpace`.
+- Added `#[derive(State)]` for named and tuple structs, including nested tuples and arrays. Mark fields with `#[state(discrete)]` to carry discrete state alongside integrated quantities.
+- Replaced the previous equation and event convenience macros with closures passed directly to the builder. `StateRef` and `StateRefMut` expose current and previous state data, with history queries for values and derivatives.
+- Added `IntegrationInterval` for time bounds and simplified conversion of initial values. Use `InitFn` to supply a value history and, for neutral delay equations, a derivative history.
 
+### Integration and history
 
-# Version 0.0.2
+- Reworked Runge–Kutta tables around generic coefficients and const-sized stage and interpolation arrays. The built-in methods range from Euler and configurable second- and third-order schemes through RK4, RK43, and the default RKTP64.
+- Added `AutomaticStepsize` and a pluggable step-size controller. A scalar step size selects fixed stepping, and the integration loop retries steps rejected by the controller.
+- Moved retained times, states, stage derivatives, and discontinuities into `StateHistory`. Corrected history initialization and pruning and fixed boundary cases in interpolation and bisection.
+- Added the `Solver::initial_disco` field and builder method to seed discontinuities for delay propagation and moved delay configuration to `with_const_delay` and `with_delayed_argument`. Constant delays also extend the history window automatically. Propagation uses the supplied smoothing order.
 
-- Major internal change: `Vec<dyn ...>` containers are replaced with static `hlist2::HList`. 
-- Major internal change: for `rk::RungeKuttaTable::a`, type is changed from `[&[f64]; S]` to a flat array `[f64; S*(S-1)/2]`.
-- When using library, `#![feature(generic_const_exprs)]` is a requirement on the user side (bummer).
-- Bug fixes
+### Events
 
-# Version 0.0.1
+- Reworked locators around separate detection and location methods, with constructors for numeric crossings, boolean transitions, and step events. Added filters that can run before detection, after detection, or at the located time.
+- Added `loc::Periodic` for periodic events with an optional offset and mutable callbacks for state resets. The solver lands on the earliest event and guards against immediately firing the same locator twice, allowing distinct events at the same time.
 
-Summary:
-- minimal documentation is finished
-- added convinience macros `event!`, `event_mut!`, and `equation!`
-- filtering for `Loc`
-- more examples
-- bug fixes
+### Examples, tests, and dependencies
 
-## Documentation
+- Ported examples including scalar exponential growth, Lorenz, the bouncing ball, the egg billiard, and the delayed clamp and relay models. Several older examples and analytic comparisons remain commented out during the rewrite.
+- Added tests for type inference, derived states, and Lyapunov exponent calculations, including the Lorenz system. Reworked the equation and delay-propagation tests for the new API.
+- Moved heterogeneous-list trait generation to the Git dependency `hlist2_trait_macro` and added local proc-macro crates for type substitution and state derivation. Removed the old collections module and benchmark targets during the rewrite.
 
-Now it exists.
+## 0.0.3 — 2025-07-16
 
-## Added
-- Added `event!` and `event_mut!` macros for creating `Event`s from closures of different calling signatures
-- Added `equation!` macro for creating `Equation` from closures of different calling signatures
-- Added filtering to `Loc`, for filtered event detection
+### Delay equations and events
 
-## Examples
-- Lorenz system
-- Chaotic billiard example
-- Clamp DDE
+- Added experimental propagation of discontinuities for constant and state-dependent delays, with neutral-delay helpers and configurable smoothing order. Tests cover repeated propagation, smoothing, and a proportional delay.
+- Added `Equation::loc` for locating an event with no callback, primarily for handling discontinuities, and `Equation::on_loc` for attaching a callback. The solver considers equation-level locators alongside those registered on the solver.
+- Renamed `Equation::with_delay` to `max_delay` and added methods such as `Equation::delay` to declare individual delays. Constant delay declarations could also set the required history length.
+- Reworked `Loc` as a tuple struct containing a state function, a detection method, and a location method. Split detection, location, and propagation into separate modules and adjusted zero-crossing detection at equality.
 
-## Fixes
-- `Solver::new()`: fixed issue of not working template parameter inference
-- `Solver`: fixed issue of panic("evaluation of not yet computed state) when using `Event::subdivide` due to the rounding errors
-- For located events, now the earliest located event is chosen, and other are ignored for the step.
+### State and callback API
 
-## Internal changes
-- `Loc::locate` is now responcible for detection and returns `Option<f64>`, with `None` corresponding to undetected event.
-- Move filtering functionality from `Event` into `Filter` trait
-- `StateFn` is now holds `FnMut` instead of `Fn`
-- `StateFnMut` is renamed to `MutStateFn`
-- move `util::polynomial_macro` and `util::with_derivative` modules into `polynomial` module.
+- Renamed the concrete integrator state to `RKState` and the state trait to `State`. `StateCoordFn` now works through the `State` trait, and `State::coord_fns` no longer returns boxed functions.
+- Added `state_fn!` and `mut_state_fn!`, with support for ignored arguments written as `_` in the convenience macros. Removed equation-specific event constructors and filter methods.
+- Added `DDEMutStateFnMut` for callbacks that mutate the current state and read history. Added `prev` and `prev_d` to coordinate functions and `State::d_prev` to retrieve the derivative at the start of the last step from the stored Runge–Kutta stage.
+- Exposed retained time and value sequences and integration and interpolation orders. Fixed derivative evaluation following a zero-length step.
+- Documented state, locator, and collection APIs and added relay ODE and linear neutral DDE examples.
 
-## Removed
-- Removed unused `WithDerivative` trait
+## 0.0.2 — 2025-06-13
+
+- Replaced boxed dynamic callback lists with statically typed `hlist2` lists and moved state functions toward a trait-based interface. Ported event filtering and located events to the new dispatch model.
+- Changed `RungeKuttaTable::a` from `[&[f64]; S]` to a flat array `[f64; S * (S - 1) / 2]`. This introduced a requirement to enable nightly Rust's `generic_const_exprs` feature in consuming crates.
+- Allowed `State::new` to accept values convertible to `InitialCondition`. Updated the equation and filtering tests and fixed regressions in both step callbacks and located events during the port.
+- Renamed and refreshed examples, added scalar exponential, sinusoidal, Fibonacci-system, and terminal plotting examples, and added benchmarks for closure and coefficient-array representations.
+
+## 0.0.1 — 2025-05-17
+
+- Added `equation!`, `event!`, and `event_mut!` to adapt common closure signatures. `StateFn` changed from `Fn` to `FnMut`, and `StateFnMut` was renamed to `MutStateFn`.
+- Moved filtering from `Event` into the shared `Filter` trait, extended it to locators, and added offset-based periodic filtering. `Loc::locate` now performs detection and returns an `Option<f64>`. The solver selects the earliest located event by time and skips the other candidates for that step.
+- Fixed `Solver::new()` type inference and a rounding error that could make `Event::subdivide` evaluate beyond the computed step. Moved `util::polynomial_macro` and `util::with_derivative` into the `polynomial` module and removed the unused `WithDerivative` trait.
+- Added examples for the Lorenz system, a chaotic billiard, and a clamped DDE. Added crate metadata and documented the solver, equations, events, initial conditions, Runge–Kutta methods, and interpolation helpers.
+
+## Development before 0.0.1 — 2025-03-31 to 2025-05-17
+
+The original scaffold used version 0.1.0, first under the package name `diffurch-rc`. The manifest switched to 0.0.0 during pre-release cleanup.
+
+- Built the Runge–Kutta integration core, including configurable second- and third-order methods, RKTP64 and RK98, polynomial interpolation, and tests for order conditions and interpolants.
+- Built the original `Equation` and `Solver` interfaces around closures, first for ODEs and then for DDEs and neutral DDEs. Added initial value and history forms, delayed state and derivative evaluation, bounded history retention, and generic integration ranges.
+- Added start, step, stop, and located events, including callbacks that reset state or terminate integration. Added filtering, within-step observation, and output handlers for vectors, ranges, and files.
+- Established equation-type and event-filtering tests and benchmarks for oscillator integration and polynomial evaluation. Early examples covered exponential growth, harmonic oscillation, delayed and neutral equations, and bouncing motion.
