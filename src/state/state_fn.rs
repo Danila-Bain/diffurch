@@ -65,13 +65,13 @@ pub struct StateRefMut<
     /// Reference to position of a state
     pub p: &'s mut P,
 
-    pub d: &'s P,
+    pub d: &'s mut P,
 
-    pub t_prev: T,
+    pub t_prev: &'s mut T,
 
-    pub p_prev: &'s P,
+    pub p_prev: &'s mut P,
 
-    history: &'s mut StateHistory<T, P, S, I, IC>,
+    pub history: &'s mut StateHistory<T, P, S, I, IC>,
 }
 
 impl<
@@ -236,10 +236,10 @@ impl<
     fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) -> Output {
         (self.f)(&mut StateRefMut {
             t: &mut state.t_curr,
-            t_prev: state.t_prev,
+            t_prev: &mut state.t_prev,
             p: &mut state.p_curr,
-            p_prev: &state.p_prev,
-            d: &state.d_curr,
+            p_prev: &mut state.p_prev,
+            d: &mut state.d_curr,
             history: &mut state.history,
         })
     }
