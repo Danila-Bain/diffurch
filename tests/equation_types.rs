@@ -1,5 +1,3 @@
-#![allow(incomplete_features)]
-#![feature(generic_const_exprs)]
 use diffurch::{initial_condition::InitFn, *};
 use nalgebra::*;
 

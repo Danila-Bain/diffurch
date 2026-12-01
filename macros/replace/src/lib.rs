@@ -1,4 +1,3 @@
-#![feature(extend_one)]
 #![allow(
     clippy::blocks_in_if_conditions,
     clippy::cast_lossless,
@@ -39,7 +38,7 @@ pub fn replace_ident(input: TokenStream) -> TokenStream {
     while let Some(tt) = it.next() {
         match tt {
             TokenTree::Punct(punct) if punct.as_char() == ',' => break,
-            other => replace.extend_one(other),
+            other => replace.extend([other]),
         }
     }
 
@@ -62,12 +61,12 @@ fn replace_ident2(
             TokenTree::Ident(ref i) if i.to_string() == target.to_string() => {
                 result.extend(replace.clone())
             }
-            TokenTree::Group(group) => result.extend_one(TokenTree::Group(Group::new(
+            TokenTree::Group(group) => result.extend([TokenTree::Group(Group::new(
                 group.delimiter(),
                 replace_ident2(target.clone(), replace.clone(), group.stream().into_iter()),
-            ))),
+            ))]),
             // All other tokens (puncts and literals) are just forwarded
-            other => result.extend_one(other),
+            other => result.extend([other]),
         }
     }
     result

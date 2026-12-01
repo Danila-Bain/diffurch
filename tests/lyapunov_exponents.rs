@@ -1,5 +1,3 @@
-// #![feature(split_array)]
-
 // const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 // const MODULE: &str = module_path!();
 
