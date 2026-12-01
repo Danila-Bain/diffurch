@@ -10,9 +10,11 @@
 
 ## P1 — API usability and release readiness
 
+- [ ] **Detect the maximum delay automatically.** If a delay exceeds `max_delay`, double the history window and retry the integration from the initial conditions. Start with a positive estimate so repeated doubling can grow the window.
 - [ ] **Add built-in sampled output.** Let callers request a time grid and receive sampled values independently of the integration step size. Keep `on_step()` for streaming and custom observations.
 - [ ] **Preserve the closure-based builder and narrow the public surface.** Keep the same workflow for scalar ODEs, named states, events, and delayed history, and preserve the module boundaries between integration, Runge–Kutta methods, history, and event location. Make solver storage private where builders or accessors suffice, and keep typed callback machinery out of the usual API documentation where possible.
 - [ ] **Support locating an event with no action.** Add a named builder method for landing on a locator so users can express the intent currently encoded by `.on(locator, |_| {})`.
+- [ ] **Make event storage generic.** Define the container operations the solver needs for registration and dispatch so it can work with an `HList`, a `Vec<Box<dyn …>>`, or a homogeneous collection of parameterized functors.
 - [ ] **Establish the supported Rust toolchain and CI baseline.** Remove obsolete feature gates for stable Rust or pin and document the required nightly. Compile all targets and run tests and doctests in CI, with analytic regressions for convergence and dense output across the supported methods.
 - [ ] **Refresh the README and runnable examples.** Cover a scalar ODE sampled on a time grid, a bouncing ball with a derived named state and reset callback, and a DDE with a history-aware event. Show delayed derivative access in a neutral DDE example and document step-size defaults and migration from `Equation` to the `Solver` builder.
 - [ ] **Reconcile the release version and changelog.** Bring the manifest's `0.0.3` and the changelog's `0.0.4` entry into alignment when preparing `0.1.0`, and summarize the public API changes.
