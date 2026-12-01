@@ -1,63 +1,26 @@
-use hlist2::{Nil, ops::Append};
-
+use hlist2::ops::Append;
 use nalgebra::RealField;
-use std::marker::PhantomData;
 
 use crate::{
     Locator,
     initial_condition::InitialCondition,
-    loc::DedupLocF,
     loc::{
-        Locate, LocatorStateFn,
+        DedupLocF, Locate, LocatorStateFn,
         loc_callback::LocCallback,
         location_method::Bisection,
         propagation::{Propagation, Propagator},
     },
     rk::ButcherTableu,
     state::{StateFn, StateRef, StateRefMut},
-    stepsize::{StepStatus, StepsizeController},
     traits::RealVectorSpace,
 };
 
-/// Equation, initial data, and integration bounds.
-pub struct IVPConfig<T, Equation = (), Initial = (), Interval = ()> {
-    pub equation: Equation,
-    pub initial: Initial,
-    pub initial_disco: Vec<(T, usize)>,
-    pub interval: Interval,
-    pub max_delay: T,
-}
-
-/// Runge–Kutta method and step-size controller.
-pub struct IntegratorConfig<T, const S: usize = 7, const I: usize = 5, Stepsize = T> {
-    pub rk: ButcherTableu<T, S, I>,
-    pub stepsize: Stepsize,
-}
-
-/// Callbacks for the integration lifecycle and located events.
-pub struct EventConfig<OnStep = Nil, OnStart = Nil, OnStop = Nil, OnLoc = Nil> {
-    pub on_step: OnStep,
-    pub on_start: OnStart,
-    pub on_stop: OnStop,
-    pub on_loc: OnLoc,
-}
-
-/// Configuration groups used by the solver.
-pub struct SolverConfig<IVP, Integrator, Events = EventConfig> {
-    pub ivp: IVP,
-    pub integrator: Integrator,
-    pub events: Events,
-}
+use super::{EventConfig, IVPConfig, IntegratorConfig, Solver, SolverConfig};
 
 type LocatedEvent<T, P, L, C, const MUT: bool = false> =
     DedupLocF<T, LocCallback<L, StateFn<T, P, (), C, MUT>>>;
 type DelayLocator<T, P, F> =
     LocatorStateFn<T, P, T, Propagator<T, StateFn<T, P, T, F>>, Propagation, Bisection>;
-
-pub struct Solver<T = f64, P = f64, Config = SolverConfig<IVPConfig<T>, IntegratorConfig<T>>> {
-    pub config: Config,
-    _state_types: PhantomData<(T, P)>,
-}
 
 /// Result types for the solver's IVP setters.
 pub trait IVPTransitions {
@@ -159,33 +122,6 @@ impl<T, P, IVP, Integrator, OnStep: Append, OnStart: Append, OnStop: Append, OnL
             EventConfig<OnStep, OnStart, OnStop, OnLoc::Output<DelayLocator<T, P, F>>>,
         >,
     >;
-}
-
-impl Solver {
-    pub fn new<T: RealField + Copy, P: RealVectorSpace<T>>() -> Solver<T, P> {
-        Solver {
-            config: SolverConfig {
-                ivp: IVPConfig {
-                    equation: (),
-                    initial: (),
-                    initial_disco: vec![],
-                    interval: (),
-                    max_delay: T::zero(),
-                },
-                integrator: IntegratorConfig {
-                    rk: ButcherTableu::rktp64(),
-                    stepsize: T::from_f64(0.05).unwrap(),
-                },
-                events: EventConfig {
-                    on_step: Nil,
-                    on_start: Nil,
-                    on_stop: Nil,
-                    on_loc: Nil,
-                },
-            },
-            _state_types: PhantomData,
-        }
-    }
 }
 
 impl<T, P, IVP, Integrator, Events> Solver<T, P, SolverConfig<IVP, Integrator, Events>> {
@@ -477,63 +413,5 @@ impl<
         let max_delay = self.config.ivp.max_delay.max(delay);
         self.max_delay(max_delay)
             .with_delayed_argument(move |s| s.t - delay, smoothing_order)
-    }
-
-    pub fn run(self) -> crate::state::State<T, P, S, I, Initial>
-    where
-        Equation: crate::state::EvalState<T, P, S, I, Initial, P>,
-        Interval: crate::interval::IntegrationInterval<T>,
-        Initial: crate::initial_condition::InitialCondition<T, P>,
-        Stepsize: StepsizeController<T, P>,
-        OnStart: crate::state::EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnStep: crate::state::EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnStop: crate::state::EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnLoc: crate::loc::loc_hlist::HListLocateEarliest<T, P, S, I, Initial>
-            + crate::state::EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-    {
-        let SolverConfig {
-            ivp,
-            integrator,
-            mut events,
-        } = self.config;
-        let t_init = ivp.interval.start_bound();
-        let t_end = ivp.interval.end_bound();
-
-        let mut rhs = ivp.equation;
-        let mut state = crate::state::State::new(
-            t_init,
-            ivp.max_delay,
-            ivp.initial,
-            ivp.initial_disco.into(),
-            integrator.rk,
-        );
-
-        let mut stepsize = integrator.stepsize;
-
-        events.on_start.eval_mut(&mut state);
-        events.on_step.eval_mut(&mut state);
-
-        while state.t_curr < t_end {
-            state.make_step(&mut rhs, stepsize.get().min(t_end - state.t_curr));
-            while stepsize.update(&state.e_curr) == StepStatus::Rejected {
-                state.undo_step();
-                state.make_step(&mut rhs, stepsize.get().min(t_end - state.t_curr));
-            }
-
-            if let Some((index, time)) = events.on_loc.locate_earliest(&state)
-                && time >= state.t_prev
-            {
-                state.undo_step();
-                state.make_step(&mut rhs, time - state.t_curr);
-                state.commit_step();
-                state.make_zero_step();
-                events.on_loc.eval_mut_at_index(&mut state, index);
-            }
-            state.commit_step();
-            events.on_step.eval_mut(&mut state);
-        }
-        events.on_stop.eval_mut(&mut state);
-
-        state
     }
 }
