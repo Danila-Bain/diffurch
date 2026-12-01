@@ -13,7 +13,10 @@ mod util;
 
 pub use initial_condition::InitFn;
 pub use loc::{Filter, Locator, periodic::Periodic};
-pub use solver::Solver;
+pub use solver::{
+    EventConfig, EventTransitions, IVPConfig, IVPTransitions, IntegratorConfig,
+    IntegratorTransitions, Solver, SolverConfig,
+};
 pub use state::{StateFn, StateRef, StateRefMut};
 pub use stepsize::AutomaticStepsize;
 

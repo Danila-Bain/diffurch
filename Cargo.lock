@@ -262,7 +262,6 @@ dependencies = [
  "pgfplots",
  "plotters",
  "rayon",
- "replace",
  "rgb",
  "serde_json",
  "term_size",
@@ -1131,15 +1130,6 @@ name = "regex-automata"
 version = "0.4.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5276caf25ac86c8d810222b3dbb938e512c55c6831a10f3e6ed1c93b84041f1c"
-
-[[package]]
-name = "replace"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn",
-]
 
 [[package]]
 name = "rgb"

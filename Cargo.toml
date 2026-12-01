@@ -32,7 +32,6 @@ derive_more = { version = "2.1.1", features = ["add", "add_assign", "display", "
 [dependencies]
 hlist2 = "0.0.15"
 num-traits = "0.2.19"
-replace = { path="macros/replace" }
 derive_state = { path="macros/derive_state" }
 hlist2_trait_macro = { git="https://github.com/Danila-Bain/hlist2_trait_macro.git" }
 maybe-debug = "0.1.0"
