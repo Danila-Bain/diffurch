@@ -31,10 +31,12 @@ pub fn make_step<
     rk: &ButcherTableu<T, S, I>,
     t_step: T,
 ) {
+    let mut k_curr: [P; S] = [P::zero(); S]; // todo: remove costly initialization
+
     if state.t_prev != state.t_curr {
-        state.k_curr[0] = state.d_curr;
+        k_curr[0] = state.d_curr; // todo: remove this branching
     } else {
-        state.k_curr[0] = rhs.eval_curr(state);
+        k_curr[0] = rhs.eval_curr(state);
     }
 
     state.t_prev = state.t_curr;
@@ -43,22 +45,20 @@ pub fn make_step<
 
     for i in 1..S {
         state.t_curr = state.t_prev + rk.c[i] * t_step;
-        state.p_curr = state.p_prev
-            + (0..i).fold(P::zero(), |acc, j| acc + state.k_curr[j] * rk.a[i][j]) * t_step;
-        state.k_curr[i] = rhs.eval_curr(state);
+        state.p_curr =
+            state.p_prev + (0..i).fold(P::zero(), |acc, j| acc + k_curr[j] * rk.a[i][j]) * t_step;
+        k_curr[i] = rhs.eval_curr(state);
     }
 
     state.p_curr =
-        state.p_prev + (0..S).fold(P::zero(), |acc, j| acc + state.k_curr[j] * rk.b[j]) * t_step;
+        state.p_prev + (0..S).fold(P::zero(), |acc, j| acc + k_curr[j] * rk.b[j]) * t_step;
     state.t_curr = state.t_prev + t_step;
     state.d_curr = rhs.eval_curr(state);
 
-    state.e_curr = (0..S).fold(P::zero(), |acc, j| {
-        acc + state.k_curr[j] * (rk.b2[j] - rk.b[j])
-    }) * t_step;
+    state.e_curr = (0..S).fold(P::zero(), |acc, j| acc + k_curr[j] * (rk.b2[j] - rk.b[j])) * t_step;
 
     state.i_curr =
-        rk.dense_output_coefficients(&state.p_prev, state.t_curr - state.t_prev, &state.k_curr);
+        rk.dense_output_coefficients(&state.p_prev, state.t_curr - state.t_prev, &k_curr);
 }
 
 impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I> {

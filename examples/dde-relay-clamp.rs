@@ -27,7 +27,7 @@ fn main() {
         })
         .interval(interval.clone())
         .stepsize(0.012)
-        .with_const_delay(T, 2)
+        .with_const_delay(T, 2, 10)
         .on_step(|s| {
             t.push(s.t);
             x.push(s.p.x);

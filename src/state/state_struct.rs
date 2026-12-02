@@ -13,22 +13,16 @@ use std::collections::VecDeque;
 #[derive(Clone)]
 #[autoimpl(Debug ignore self.p_init where T: std::fmt::Debug, P: std::fmt::Debug)]
 pub struct StateHistory<T: RealField, P: RealVectorSpace<T>, const S: usize, const I: usize, IC> {
-    pub t_span: T,
-
+    pub history_duration: T,
     pub t_init: T,
     pub p_init: IC,
-
     pub t_deque: VecDeque<T>,
     pub p_deque: VecDeque<P>,
     pub i_deque: VecDeque<Polynomial<I, T, P>>,
-
-    pub k_deque: VecDeque<[P; S]>,
     pub disco_deque: VecDeque<(T, usize)>,
-
-    pub rk: crate::rk::ButcherTableu<T, S, I>,
 }
 
-#[autoimpl(Debug ignore self.history, self.rk, self.k_curr where T: std::fmt::Debug, P: std::fmt::Debug)]
+#[autoimpl(Debug ignore self.history where T: std::fmt::Debug, P: std::fmt::Debug)]
 pub struct State<T: RealField + Copy, P: RealVectorSpace<T>, const S: usize, const I: usize, IC> {
     pub history: StateHistory<T, P, S, I, IC>,
 
@@ -42,10 +36,6 @@ pub struct State<T: RealField + Copy, P: RealVectorSpace<T>, const S: usize, con
     pub d_prev: P,
 
     pub e_curr: P,
-
-    pub rk: crate::rk::ButcherTableu<T, S, I>,
-    pub k_curr: [P; S],
-
     pub i_curr: Polynomial<I, T, P>,
 }
 
@@ -57,13 +47,7 @@ impl<
     IC: InitialCondition<T, P>,
 > State<T, P, S, I, IC>
 {
-    pub fn new(
-        t_init: T,
-        t_span: T,
-        p_init: IC,
-        disco_init: VecDeque<(T, usize)>,
-        rk: crate::rk::ButcherTableu<T, S, I>,
-    ) -> Self {
+    pub fn new(t_init: T, t_span: T, p_init: IC, disco_init: VecDeque<(T, usize)>) -> Self {
         let p = p_init.eval::<0>(t_init);
         Self {
             t_curr: t_init,
@@ -74,16 +58,12 @@ impl<
             d_prev: P::zero(),
             e_curr: P::zero(),
             i_curr: Polynomial::new([P::zero(); I]),
-            rk,
-            k_curr: [P::zero(); S],
             history: StateHistory {
-                rk,
                 t_init,
-                t_span,
+                history_duration: t_span,
                 p_init,
                 t_deque: VecDeque::from([t_init]),
                 p_deque: VecDeque::from([p]),
-                k_deque: VecDeque::new(),
                 i_deque: VecDeque::new(),
                 disco_deque: disco_init,
             },
@@ -114,15 +94,13 @@ impl<
     pub fn commit_step(&mut self) {
         self.history.t_deque.push_back(self.t_curr);
         self.history.p_deque.push_back(self.p_curr);
-        self.history.k_deque.push_back(self.k_curr);
         self.history.i_deque.push_back(self.i_curr);
-        let t_tail = self.t_prev - self.history.t_span;
+        let t_tail = self.t_prev - self.history.history_duration;
         while let Some(second_t) = self.history.t_deque.get(1)
             && *second_t < t_tail
         {
             self.history.t_deque.pop_front();
             self.history.p_deque.pop_front();
-            self.history.k_deque.pop_front();
             self.history.i_deque.pop_front();
         }
         while let Some((t, _order)) = self.history.disco_deque.front()
@@ -143,6 +121,7 @@ impl<
     pub fn make_zero_step(&mut self) {
         self.t_prev = self.t_curr;
         self.p_prev = self.p_curr;
+        // self.d_prev = self.d_curr; // add this?
     }
 
     pub fn undo_step(&mut self) {

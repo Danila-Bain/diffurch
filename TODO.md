@@ -11,6 +11,7 @@
 ## P1 — API usability and release readiness
 
 - [ ] **Detect the maximum delay automatically.** If a delay exceeds `max_delay`, double the history window and retry the integration from the initial conditions. Start with a positive estimate so repeated doubling can grow the window.
+- [ ] **Select the tracked discontinuity order automatically.** Derive `max_tracked_discontinuity_order` for registered delay propagators from the selected Runge–Kutta method’s interpolant order.
 - [ ] **Add built-in sampled output.** Let callers request a time grid and receive sampled values independently of the integration step size. Support the old `subdivide` and `separated_by` use cases with dense samples within a step and minimum-spacing filters for output callbacks.
 - [ ] **Expose an iterator interface for the solver.** Offer simple iteration over solution points and an enum that distinguishes regular steps from events for custom handling. Investigate a lending iterator or explicit stepping API for mutable access to solver state, and determine whether any part of the design needs `unsafe`.
 - [ ] **Restore the RK98 method.** Port the previous RK98 tableau and verify its embedded estimate and dense output before using it in the oscillator, terminal plotting, and linear neutral-delay examples.

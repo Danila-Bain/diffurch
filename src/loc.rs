@@ -350,17 +350,23 @@ pub mod propagation {
         pub smoothing_order: usize,
         pub tracked_disco_t: T,
         pub tracked_disco_order: usize,
+        pub max_tracked_disco_order: usize,
         pub tracked_queue_index: usize,
     }
 
     impl<T: RealField, Delayed> Propagator<T, Delayed> {
-        pub fn new(delayed: Delayed, smoothing_order: usize) -> Self {
+        pub fn new(
+            delayed: Delayed,
+            smoothing_order: usize,
+            max_tracked_disco_order: usize,
+        ) -> Self {
             Self {
                 delayed_argument: delayed,
                 smoothing_order,
                 tracked_disco_t: T::min_value().unwrap(),
                 tracked_disco_order: usize::MAX,
                 tracked_queue_index: 0,
+                max_tracked_disco_order,
             }
         }
     }
@@ -444,7 +450,7 @@ pub mod propagation {
         for LocatorStateFn<T, P, T, Propagator<T, Delayed>, Propagation, L>
     {
         fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) {
-            if self.f.tracked_disco_order < state.rk.order {
+            if self.f.tracked_disco_order <= self.f.max_tracked_disco_order {
                 state
                     .history
                     .disco_deque
@@ -949,6 +955,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
     >(
         delayed: F,
         smoothing_order: usize,
+        max_tracked_disco_order: usize,
     ) -> LocatorStateFn<
         T,
         P,
@@ -961,6 +968,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
             f: propagation::Propagator::new(
                 StateFn::<T, P, T, F, false>::new(delayed),
                 smoothing_order,
+                max_tracked_disco_order,
             ),
             detection: propagation::Propagation,
             location: location_method::Bisection,

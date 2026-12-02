@@ -57,13 +57,7 @@ impl<
         let t_end = ivp.interval.end_bound();
 
         let mut rhs = ivp.equation;
-        let mut state = State::new(
-            t_init,
-            ivp.max_delay,
-            ivp.initial,
-            ivp.initial_disco.into(),
-            integrator.rk,
-        );
+        let mut state = State::new(t_init, ivp.max_delay, ivp.initial, ivp.initial_disco.into());
 
         let mut stepsize = integrator.stepsize;
 

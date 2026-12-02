@@ -383,6 +383,7 @@ impl<
         self,
         delayed: Delayed,
         smoothing_order: usize,
+        max_tracked_disco_order: usize,
     ) -> <Self as EventTransitions>::WithDelayedArgument<Delayed>
     where
         Initial: InitialCondition<T, P>,
@@ -396,6 +397,7 @@ impl<
                 .append(Locator::<T, P>::propagated_discontinuity(
                     delayed,
                     smoothing_order,
+                    max_tracked_disco_order, // todo: add automatic choice for that parameter
                 )),
         })
     }
@@ -404,6 +406,7 @@ impl<
         self,
         delay: T,
         smoothing_order: usize,
+        max_tracked_disco_order: usize,
     ) -> <Self as EventTransitions>::WithDelayedArgument<
         impl FnMut(&StateRef<T, P, S, I, Initial>) -> T,
     >
@@ -411,7 +414,10 @@ impl<
         Initial: InitialCondition<T, P>,
     {
         let max_delay = self.config.ivp.max_delay.max(delay);
-        self.max_delay(max_delay)
-            .with_delayed_argument(move |s| s.t - delay, smoothing_order)
+        self.max_delay(max_delay).with_delayed_argument(
+            move |s| s.t - delay,
+            smoothing_order,
+            max_tracked_disco_order,
+        )
     }
 }
