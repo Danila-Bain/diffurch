@@ -1,6 +1,6 @@
 use std::array::{self, from_fn};
 
-use crate::traits::RealVectorSpace;
+use crate::traits::{Polynomial, RealVectorSpace};
 use nalgebra::RealField;
 
 #[derive(Clone, Copy, Debug)]
@@ -12,7 +12,7 @@ pub struct ButcherTableu<T, const S: usize, const I: usize = S> {
     pub b: [T; S],
     pub b2: [T; S],
     pub c: [T; S],
-    pub bi: [[T; I]; S],
+    pub bi: [Polynomial<I, T, T>; S],
 }
 
 impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I> {
@@ -29,7 +29,7 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
                 for i in 0..S {
                     let mut b_i = T::zero();
                     for j in 0..I {
-                        b_i += self.bi[i][j] * theta.powi(j as i32)
+                        b_i += self.bi[i].coefficients[j] * theta.powi(j as i32)
                     }
                     delta += k[i] * b_i;
                 }
@@ -40,8 +40,9 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
                 for i in 0..S {
                     let mut b_i = T::zero();
                     for j in 1..I {
-                        b_i +=
-                            self.bi[i][j] * theta.powi((j - 1) as i32) * T::from_usize(j).unwrap()
+                        b_i += self.bi[i].coefficients[j]
+                            * theta.powi((j - 1) as i32)
+                            * T::from_usize(j).unwrap()
                     }
                     delta += k[i] * b_i;
                 }
@@ -58,23 +59,23 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
         y_prev: &P,
         t_step: T,
         k: &[P; S],
-    ) -> [P; I] {
+    ) -> Polynomial<I, T, P> {
         let mut coefficients: [P; I] = from_fn(|j| {
             (0..S)
-                .map(|i| k[i] * self.bi[i][j])
+                .map(|i| k[i] * self.bi[i].coefficients[j])
                 .reduce(std::ops::Add::add)
                 .unwrap()
                 * t_step
         });
         coefficients[0] += *y_prev;
 
-        coefficients
+        Polynomial::new(coefficients)
     }
 }
 
 impl<T> ButcherTableu<T, 1, 2>
 where
-    T: RealField,
+    T: RealField + Copy,
 {
     /// Euler method (<https://en.wikipedia.org/wiki/Euler_method>), with linear interpolation
     pub fn euler() -> Self {
@@ -86,7 +87,7 @@ where
             b: [T::one()],
             b2: [T::zero()],
             c: [T::zero()],
-            bi: [[T::zero(), T::one()]],
+            bi: [Polynomial::new([T::zero(), T::one()])],
         }
     }
 }
@@ -111,7 +112,7 @@ where
             b: b.map(|x| T::from_f64(x).unwrap()),
             b2: b2.map(|x| T::from_f64(x).unwrap()),
             c: c.map(|x| T::from_f64(x).unwrap()),
-            bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+            bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
         }
     }
 
@@ -162,7 +163,7 @@ where
                 b: b.map(|x| T::from_f64(x).unwrap()),
                 b2: b2.map(|x| T::from_f64(x).unwrap()),
                 c: c.map(|x| T::from_f64(x).unwrap()),
-                bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+                bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
             }
         } else if c2 == 2. / 3.
             && c3 == 2. / 3.
@@ -188,7 +189,7 @@ where
                 b: b.map(|x| T::from_f64(x).unwrap()),
                 b2: b2.map(|x| T::from_f64(x).unwrap()),
                 c: c.map(|x| T::from_f64(x).unwrap()),
-                bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+                bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
             }
         } else if c2 == 2. / 3.
             && c3 == 0.
@@ -214,7 +215,7 @@ where
                 b: b.map(|x| T::from_f64(x).unwrap()),
                 b2: b2.map(|x| T::from_f64(x).unwrap()),
                 c: c.map(|x| T::from_f64(x).unwrap()),
-                bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+                bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
             }
         } else {
             panic!("Provided arguments are incorrect.")
@@ -263,7 +264,7 @@ where
             b: b.map(|x| T::from_f64(x).unwrap()),
             b2: b2.map(|x| T::from_f64(x).unwrap()),
             c: c.map(|x| T::from_f64(x).unwrap()),
-            bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+            bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
         }
     }
 
@@ -288,7 +289,7 @@ where
             b: b.map(|x| T::from_f64(x).unwrap()),
             b2: b2.map(|x| T::from_f64(x).unwrap()),
             c: c.map(|x| T::from_f64(x).unwrap()),
-            bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+            bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
         }
     }
 }
@@ -324,7 +325,7 @@ where
             b: b.map(|x| T::from_f64(x).unwrap()),
             b2: b2.map(|x| T::from_f64(x).unwrap()),
             c: c.map(|x| T::from_f64(x).unwrap()),
-            bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+            bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
         }
     }
 }
@@ -444,7 +445,7 @@ impl<T: RealField + Copy> ButcherTableu<T, 7, 5> {
             b: b.map(|x| T::from_f64(x).unwrap()),
             b2: b2.map(|x| T::from_f64(x).unwrap()),
             c: c.map(|x| T::from_f64(x).unwrap()),
-            bi: bi.map(|row| row.map(|x| T::from_f64(x).unwrap())),
+            bi: bi.map(|row| Polynomial::new(row.map(|x| T::from_f64(x).unwrap()))),
         }
     }
 }
