@@ -1,3 +1,5 @@
+use std::array::{self, from_fn};
+
 use crate::traits::RealVectorSpace;
 use nalgebra::RealField;
 
@@ -49,6 +51,24 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
                 unimplemented!()
             }
         }
+    }
+
+    pub fn dense_output_coefficients<P: RealVectorSpace<T>>(
+        &self,
+        y_prev: &P,
+        t_step: T,
+        k: &[P; S],
+    ) -> [P; I] {
+        let mut coefficients: [P; I] = from_fn(|j| {
+            (0..S)
+                .map(|i| k[i] * self.bi[i][j])
+                .reduce(std::ops::Add::add)
+                .unwrap()
+                * t_step
+        });
+        coefficients[0] += *y_prev;
+
+        coefficients
     }
 }
 
