@@ -26,8 +26,8 @@ pub fn make_step<
     const I: usize,
     IC: InitialCondition<T, P>,
 >(
-    state: &mut State<T, P, S, I, IC>,
-    rhs: &mut impl EvalState<T, P, S, I, IC, P>,
+    state: &mut State<T, P, I, IC>,
+    rhs: &mut impl EvalState<T, P, I, IC, P>,
     rk: &ButcherTableu<T, S, I>,
     t_step: T,
 ) {

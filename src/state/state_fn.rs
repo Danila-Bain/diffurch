@@ -14,7 +14,6 @@ pub struct StateRef<
     's,
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
 > {
@@ -31,17 +30,11 @@ pub struct StateRef<
 
     pub p_prev: &'s P,
 
-    history: &'s StateHistory<T, P, S, I, IC>,
+    history: &'s StateHistory<T, P, I, IC>,
 }
 
-impl<
-    's,
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> StateRef<'s, T, P, S, I, IC>
+impl<'s, T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    StateRef<'s, T, P, I, IC>
 {
     pub fn p(&self, t: T) -> P {
         self.history.eval(t)
@@ -56,7 +49,6 @@ pub struct StateRefMut<
     's,
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
 > {
@@ -71,17 +63,11 @@ pub struct StateRefMut<
 
     pub p_prev: &'s mut P,
 
-    pub history: &'s mut StateHistory<T, P, S, I, IC>,
+    pub history: &'s mut StateHistory<T, P, I, IC>,
 }
 
-impl<
-    's,
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> StateRefMut<'s, T, P, S, I, IC>
+impl<'s, T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    StateRefMut<'s, T, P, I, IC>
 {
     pub fn p(&self, t: T) -> P {
         self.history.eval(t)
@@ -104,9 +90,9 @@ pub struct StateFn<T, P, Output, F, const MUT: bool = false> {
 }
 
 impl<T, P, Output, F> StateFn<T, P, Output, F, false> {
-    pub fn new<const S: usize, const I: usize, IC>(f: F) -> Self
+    pub fn new<const I: usize, IC>(f: F) -> Self
     where
-        F: FnMut(&StateRef<T, P, S, I, IC>) -> Output,
+        F: FnMut(&StateRef<T, P, I, IC>) -> Output,
     {
         Self {
             f,
@@ -116,9 +102,9 @@ impl<T, P, Output, F> StateFn<T, P, Output, F, false> {
 }
 
 impl<T, P, Output, F> StateFn<T, P, Output, F, true> {
-    pub fn new_mut<const S: usize, const I: usize, IC>(f: F) -> Self
+    pub fn new_mut<const I: usize, IC>(f: F) -> Self
     where
-        F: FnMut(&mut StateRefMut<T, P, S, I, IC>) -> Output,
+        F: FnMut(&mut StateRefMut<T, P, I, IC>) -> Output,
     {
         Self {
             f,
@@ -131,43 +117,36 @@ impl<T, P, Output, F> StateFn<T, P, Output, F, true> {
 pub trait EvalState<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
 >
 {
-    fn eval_curr(&mut self, state: &State<T, P, S, I, IC>) -> Output;
-    fn eval_prev(&mut self, state: &State<T, P, S, I, IC>) -> Output;
-    fn eval_at(&mut self, state: &State<T, P, S, I, IC>, t: T) -> Output;
+    fn eval_curr(&mut self, state: &State<T, P, I, IC>) -> Output;
+    fn eval_prev(&mut self, state: &State<T, P, I, IC>) -> Output;
+    fn eval_at(&mut self, state: &State<T, P, I, IC>, t: T) -> Output;
 }
 
-impl<
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> EvalState<T, P, S, I, IC, ()> for ()
+impl<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    EvalState<T, P, I, IC, ()> for ()
 {
-    fn eval_curr(&mut self, _: &State<T, P, S, I, IC>) {}
+    fn eval_curr(&mut self, _: &State<T, P, I, IC>) {}
 
-    fn eval_prev(&mut self, _: &State<T, P, S, I, IC>) {}
+    fn eval_prev(&mut self, _: &State<T, P, I, IC>) {}
 
-    fn eval_at(&mut self, _: &State<T, P, S, I, IC>, _: T) {}
+    fn eval_at(&mut self, _: &State<T, P, I, IC>, _: T) {}
 }
 
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    F: FnMut(&StateRef<T, P, S, I, IC>) -> Output,
-> EvalState<T, P, S, I, IC, Output> for StateFn<T, P, Output, F, false>
+    F: FnMut(&StateRef<T, P, I, IC>) -> Output,
+> EvalState<T, P, I, IC, Output> for StateFn<T, P, Output, F, false>
 {
-    fn eval_curr(&mut self, state: &State<T, P, S, I, IC>) -> Output {
+    fn eval_curr(&mut self, state: &State<T, P, I, IC>) -> Output {
         (self.f)(&StateRef {
             t: state.t_curr,
             t_prev: state.t_prev,
@@ -177,7 +156,7 @@ impl<
             history: &state.history,
         })
     }
-    fn eval_prev(&mut self, state: &State<T, P, S, I, IC>) -> Output {
+    fn eval_prev(&mut self, state: &State<T, P, I, IC>) -> Output {
         (self.f)(&StateRef {
             t: state.t_prev,
             t_prev: state.t_prev,
@@ -187,7 +166,7 @@ impl<
             history: &state.history,
         })
     }
-    fn eval_at(&mut self, state: &State<T, P, S, I, IC>, t: T) -> Output {
+    fn eval_at(&mut self, state: &State<T, P, I, IC>, t: T) -> Output {
         let y = &state.eval(t);
         let dy = &state.eval_derivative(t);
         (self.f)(&StateRef {
@@ -203,37 +182,30 @@ impl<
 pub trait EvalMutState<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
 >
 {
-    fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) -> Output;
+    fn eval_mut(&mut self, state: &mut State<T, P, I, IC>) -> Output;
 }
 
-impl<
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> EvalMutState<T, P, S, I, IC, ()> for ()
+impl<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    EvalMutState<T, P, I, IC, ()> for ()
 {
-    fn eval_mut(&mut self, _: &mut State<T, P, S, I, IC>) {}
+    fn eval_mut(&mut self, _: &mut State<T, P, I, IC>) {}
 }
 
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    F: FnMut(&mut StateRefMut<T, P, S, I, IC>) -> Output,
-> EvalMutState<T, P, S, I, IC, Output> for StateFn<T, P, Output, F, true>
+    F: FnMut(&mut StateRefMut<T, P, I, IC>) -> Output,
+> EvalMutState<T, P, I, IC, Output> for StateFn<T, P, Output, F, true>
 {
-    fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) -> Output {
+    fn eval_mut(&mut self, state: &mut State<T, P, I, IC>) -> Output {
         (self.f)(&mut StateRefMut {
             t: &mut state.t_curr,
             t_prev: &mut state.t_prev,
@@ -248,14 +220,13 @@ impl<
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    F: FnMut(&StateRef<T, P, S, I, IC>) -> Output,
-> EvalMutState<T, P, S, I, IC, Output> for StateFn<T, P, Output, F, false>
+    F: FnMut(&StateRef<T, P, I, IC>) -> Output,
+> EvalMutState<T, P, I, IC, Output> for StateFn<T, P, Output, F, false>
 {
-    fn eval_mut<'a>(&mut self, state: &mut State<T, P, S, I, IC>) -> Output {
+    fn eval_mut<'a>(&mut self, state: &mut State<T, P, I, IC>) -> Output {
         self.eval_curr(state)
     }
 }
@@ -265,14 +236,13 @@ hlist2_trait_macro::TraitHList! {
         trait EvalState<
             T: RealField + Copy,
             P: RealVectorSpace<T>,
-            const S: usize,
             const I: usize,
             IC: InitialCondition<T, P>,
             Output,
         > {
         fn eval_curr(
             &mut self,
-            state: &State<T, P, S, I, IC>,
+            state: &State<T, P, I, IC>,
         ) -> Output;
     }
 }
@@ -282,14 +252,13 @@ hlist2_trait_macro::TraitHList! {
         trait EvalMutState<
             T: RealField + Copy,
             P: RealVectorSpace<T>,
-            const S: usize,
             const I: usize,
             IC: InitialCondition<T, P>,
             Output,
         > {
         fn eval_mut(
             &mut self,
-            state: &mut State<T, P, S, I, IC>,
+            state: &mut State<T, P, I, IC>,
         ) -> Output;
     }
 }

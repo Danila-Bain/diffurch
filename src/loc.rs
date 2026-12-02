@@ -11,24 +11,22 @@ use std::marker::PhantomData;
 pub trait Detect<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
 >
 {
-    fn detect(&mut self, state: &State<T, P, S, I, IC>) -> bool;
+    fn detect(&mut self, state: &State<T, P, I, IC>) -> bool;
 }
 
 pub trait Locate<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
->: Detect<T, P, S, I, IC>
+>: Detect<T, P, I, IC>
 {
-    fn locate(&mut self, state: &State<T, P, S, I, IC>) -> T;
-    fn detect_and_locate(&mut self, state: &State<T, P, S, I, IC>) -> Option<T> {
+    fn locate(&mut self, state: &State<T, P, I, IC>) -> T;
+    fn detect_and_locate(&mut self, state: &State<T, P, I, IC>) -> Option<T> {
         self.detect(state).then(|| self.locate(state))
     }
 }
@@ -43,18 +41,17 @@ pub struct LocatorStateFn<T, P, Output, F, Detection, Location> {
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    F: EvalState<T, P, S, I, IC, Output>,
+    F: EvalState<T, P, I, IC, Output>,
     Detection,
     Location,
-> Detect<T, P, S, I, IC> for LocatorStateFn<T, P, Output, F, Detection, Location>
+> Detect<T, P, I, IC> for LocatorStateFn<T, P, Output, F, Detection, Location>
 where
-    Detection: detection_method::DetectionMethod<Output<T, P, S, I, IC> = Output>,
+    Detection: detection_method::DetectionMethod<Output<T, P, I, IC> = Output>,
 {
-    fn detect(&mut self, state: &State<T, P, S, I, IC>) -> bool {
+    fn detect(&mut self, state: &State<T, P, I, IC>) -> bool {
         self.detection.detect(&mut self.f, state)
     }
 }
@@ -62,19 +59,18 @@ where
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    F: EvalState<T, P, S, I, IC, Output>,
+    F: EvalState<T, P, I, IC, Output>,
     Detection,
     Location,
-> Locate<T, P, S, I, IC> for LocatorStateFn<T, P, Output, F, Detection, Location>
+> Locate<T, P, I, IC> for LocatorStateFn<T, P, Output, F, Detection, Location>
 where
-    Location: location_method::LocationMethod<T, P, S, I, IC, F>,
-    Self: Detect<T, P, S, I, IC>,
+    Location: location_method::LocationMethod<T, P, I, IC, F>,
+    Self: Detect<T, P, I, IC>,
 {
-    fn locate(&mut self, state: &State<T, P, S, I, IC>) -> T {
+    fn locate(&mut self, state: &State<T, P, I, IC>) -> T {
         self.location.locate(&mut self.f, state)
     }
 }
@@ -84,18 +80,17 @@ pub mod detection_method {
     use super::*;
 
     pub trait DetectionMethod {
-        type Output<T, P, const S: usize, const I: usize, IC>;
+        type Output<T, P, const I: usize, IC>;
         fn detect<
             T: RealField + Copy,
             P: RealVectorSpace<T>,
-            const S: usize,
             const I: usize,
             IC: InitialCondition<T, P>,
-            F: EvalState<T, P, S, I, IC, Self::Output<T, P, S, I, IC>>,
+            F: EvalState<T, P, I, IC, Self::Output<T, P, I, IC>>,
         >(
             &mut self,
             f: &mut F,
-            state: &State<T, P, S, I, IC>,
+            state: &State<T, P, I, IC>,
         ) -> bool;
     }
 
@@ -103,18 +98,17 @@ pub mod detection_method {
         ($type:ty, $detect:ident, |$($curr:ident $(, $prev:ident)?)?| $body:expr) => {
             pub struct $detect;
             impl DetectionMethod for $detect {
-                type Output<T, P, const S: usize, const I: usize, IC> = $type;
+                type Output<T, P, const I: usize, IC> = $type;
                 fn detect<
                     T: RealField + Copy,
                     P: RealVectorSpace<T>,
-                    const S: usize,
                     const I: usize,
                     IC: InitialCondition<T, P>,
-                    F: EvalState<T, P, S, I, IC, Self::Output<T, P, S, I, IC>>,
+                    F: EvalState<T, P, I, IC, Self::Output<T, P, I, IC>>,
                 >(
                     &mut self,
                     __f: &mut F,
-                    __state: &State<T, P, S, I, IC>,
+                    __state: &State<T, P, I, IC>,
                 ) -> bool {
                     $(let $curr = __f.eval_curr(__state);
                     $(let $prev = __f.eval_prev(__state);)?)?
@@ -150,13 +144,12 @@ pub mod location_method {
     pub trait LocationMethod<
         T: RealField + Copy,
         P: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, P>,
         F,
     >
     {
-        fn locate(&mut self, f: &mut F, state: &State<T, P, S, I, IC>) -> T;
+        fn locate(&mut self, f: &mut F, state: &State<T, P, I, IC>) -> T;
     }
 
     /// Use the previous step time as the location of event
@@ -180,16 +173,15 @@ pub mod location_method {
         impl<
             T: RealField + Copy,
             P: RealVectorSpace<T>,
-            const S: usize,
             const I: usize,
             IC: InitialCondition<T, P>,
-            F $(: EvalState<T, P, S, I, IC, $fn_output>)?,
-        > LocationMethod<T,P, S, I, IC, F> for $locate
+            F $(: EvalState<T, P, I, IC, $fn_output>)?,
+        > LocationMethod<T,P, I, IC, F> for $locate
          {
             fn locate(
                 &mut self,
                 $f: &mut F,
-                $state: &State<T, P, S, I, IC>,
+                $state: &State<T, P, I, IC>,
             ) -> T {
                 $body
             }
@@ -307,29 +299,19 @@ pub mod periodic {
         }
     }
 
-    impl<
-        T: RealField + Copy,
-        Y: RealVectorSpace<T>,
-        const S: usize,
-        const I: usize,
-        IC: InitialCondition<T, Y>,
-    > Detect<T, Y, S, I, IC> for Periodic<T>
+    impl<T: RealField + Copy, Y: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, Y>>
+        Detect<T, Y, I, IC> for Periodic<T>
     {
-        fn detect(&mut self, state: &State<T, Y, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &State<T, Y, I, IC>) -> bool {
             let prev = ((state.t_prev - self.offset) / (self.period)).floor();
             let curr = ((state.t_curr - self.offset) / (self.period)).floor();
             prev < curr
         }
     }
-    impl<
-        T: RealField + Copy,
-        Y: RealVectorSpace<T>,
-        const S: usize,
-        const I: usize,
-        IC: InitialCondition<T, Y>,
-    > Locate<T, Y, S, I, IC> for Periodic<T>
+    impl<T: RealField + Copy, Y: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, Y>>
+        Locate<T, Y, I, IC> for Periodic<T>
     {
-        fn locate(&mut self, state: &State<T, Y, S, I, IC>) -> T {
+        fn locate(&mut self, state: &State<T, Y, I, IC>) -> T {
             ((state.t_curr - self.offset) / self.period).floor() * self.period + self.offset
         }
     }
@@ -374,14 +356,13 @@ pub mod propagation {
     impl<
         T: RealField + Copy,
         P: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, P>,
-        Delayed: EvalState<T, P, S, I, IC, T>,
+        Delayed: EvalState<T, P, I, IC, T>,
         L,
-    > Detect<T, P, S, I, IC> for LocatorStateFn<T, P, T, Propagator<T, Delayed>, Propagation, L>
+    > Detect<T, P, I, IC> for LocatorStateFn<T, P, T, Propagator<T, Delayed>, Propagation, L>
     {
-        fn detect(&mut self, state: &State<T, P, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &State<T, P, I, IC>) -> bool {
             let propagator = &mut self.f;
 
             let prev = propagator.delayed_argument.eval_prev(state);
@@ -421,19 +402,18 @@ pub mod propagation {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        Delayed: EvalState<T, Y, S, I, IC, T>,
-    > EvalState<T, Y, S, I, IC, T> for Propagator<T, Delayed>
+        Delayed: EvalState<T, Y, I, IC, T>,
+    > EvalState<T, Y, I, IC, T> for Propagator<T, Delayed>
     {
-        fn eval_curr(&mut self, state: &State<T, Y, S, I, IC>) -> T {
+        fn eval_curr(&mut self, state: &State<T, Y, I, IC>) -> T {
             self.delayed_argument.eval_curr(state) - self.tracked_disco_t
         }
-        fn eval_prev(&mut self, state: &State<T, Y, S, I, IC>) -> T {
+        fn eval_prev(&mut self, state: &State<T, Y, I, IC>) -> T {
             self.delayed_argument.eval_prev(state) - self.tracked_disco_t
         }
-        fn eval_at(&mut self, state: &State<T, Y, S, I, IC>, t: T) -> T {
+        fn eval_at(&mut self, state: &State<T, Y, I, IC>, t: T) -> T {
             self.delayed_argument.eval_at(state, t) - self.tracked_disco_t
         }
     }
@@ -441,15 +421,14 @@ pub mod propagation {
     impl<
         T: RealField + Copy,
         P: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, P>,
-        Delayed: EvalState<T, P, S, I, IC, T>,
+        Delayed: EvalState<T, P, I, IC, T>,
         L,
-    > EvalMutState<T, P, S, I, IC, ()>
+    > EvalMutState<T, P, I, IC, ()>
         for LocatorStateFn<T, P, T, Propagator<T, Delayed>, Propagation, L>
     {
-        fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) {
+        fn eval_mut(&mut self, state: &mut State<T, P, I, IC>) {
             if self.f.tracked_disco_order <= self.f.max_tracked_disco_order {
                 state
                     .history
@@ -470,26 +449,25 @@ pub mod filter {
     // FilterAfterDetection
     // FilterLocated
 
-    pub struct FilterAfterDetection<T, Y, const S: usize, const I: usize, IC, L, F> {
+    pub struct FilterAfterDetection<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); S], [(); I], IC)>,
+        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
     }
 
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         L,
         F,
-    > Detect<T, Y, S, I, IC> for FilterAfterDetection<T, Y, S, I, IC, L, F>
+    > Detect<T, Y, I, IC> for FilterAfterDetection<T, Y, I, IC, L, F>
     where
-        L: Detect<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
+        L: Detect<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
     {
-        fn detect(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &crate::state::State<T, Y, I, IC>) -> bool {
             self.loc.detect(state) && self.filter.eval_curr(state)
         }
     }
@@ -497,41 +475,39 @@ pub mod filter {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         L,
         F,
-    > Locate<T, Y, S, I, IC> for FilterAfterDetection<T, Y, S, I, IC, L, F>
+    > Locate<T, Y, I, IC> for FilterAfterDetection<T, Y, I, IC, L, F>
     where
-        L: Locate<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
+        L: Locate<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
     {
-        fn locate(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> T {
+        fn locate(&mut self, state: &crate::state::State<T, Y, I, IC>) -> T {
             self.loc.locate(state)
         }
     }
 
-    pub struct FilterBeforeDetection<T, Y, const S: usize, const I: usize, IC, L, F> {
+    pub struct FilterBeforeDetection<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); S], [(); I], IC)>,
+        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
     }
 
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         L,
         F,
-    > Detect<T, Y, S, I, IC> for FilterBeforeDetection<T, Y, S, I, IC, L, F>
+    > Detect<T, Y, I, IC> for FilterBeforeDetection<T, Y, I, IC, L, F>
     where
-        L: Detect<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
+        L: Detect<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
     {
-        fn detect(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &crate::state::State<T, Y, I, IC>) -> bool {
             self.filter.eval_curr(state) && self.loc.detect(state)
         }
     }
@@ -539,41 +515,39 @@ pub mod filter {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         L,
         F,
-    > Locate<T, Y, S, I, IC> for FilterBeforeDetection<T, Y, S, I, IC, L, F>
+    > Locate<T, Y, I, IC> for FilterBeforeDetection<T, Y, I, IC, L, F>
     where
-        L: Locate<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
+        L: Locate<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
     {
-        fn locate(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> T {
+        fn locate(&mut self, state: &crate::state::State<T, Y, I, IC>) -> T {
             self.loc.locate(state)
         }
     }
 
-    pub struct FilterLocated<T, Y, const S: usize, const I: usize, IC, L, F> {
+    pub struct FilterLocated<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); S], [(); I], IC)>,
+        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
     }
 
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         L,
         F,
-    > Detect<T, Y, S, I, IC> for FilterLocated<T, Y, S, I, IC, L, F>
+    > Detect<T, Y, I, IC> for FilterLocated<T, Y, I, IC, L, F>
     where
-        L: Locate<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
+        L: Locate<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
     {
-        fn detect(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &crate::state::State<T, Y, I, IC>) -> bool {
             if let Some(t) = self.loc.detect_and_locate(state)
                 && self.filter.eval_at(state, t)
             {
@@ -587,17 +561,16 @@ pub mod filter {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        L: Locate<T, Y, S, I, IC>,
-        F: EvalState<T, Y, S, I, IC, bool>,
-    > Locate<T, Y, S, I, IC> for FilterLocated<T, Y, S, I, IC, L, F>
+        L: Locate<T, Y, I, IC>,
+        F: EvalState<T, Y, I, IC, bool>,
+    > Locate<T, Y, I, IC> for FilterLocated<T, Y, I, IC, L, F>
     {
-        fn locate(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> T {
+        fn locate(&mut self, state: &crate::state::State<T, Y, I, IC>) -> T {
             self.loc.locate(state)
         }
-        fn detect_and_locate(&mut self, state: &crate::state::State<T, Y, S, I, IC>) -> Option<T> {
+        fn detect_and_locate(&mut self, state: &crate::state::State<T, Y, I, IC>) -> Option<T> {
             if let Some(t) = self.loc.detect_and_locate(state)
                 && self.filter.eval_at(state, t)
             {
@@ -611,18 +584,16 @@ pub mod filter {
     pub trait Filter<
         T: RealField + Copy + FromPrimitive,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
     >
     where
-        Self: Locate<T, Y, S, I, IC> + Sized,
+        Self: Locate<T, Y, I, IC> + Sized,
     {
         fn every(
             self,
             n: usize,
-        ) -> FilterAfterDetection<T, Y, S, I, IC, Self, impl EvalState<T, Y, S, I, IC, bool>>
-        {
+        ) -> FilterAfterDetection<T, Y, I, IC, Self, impl EvalState<T, Y, I, IC, bool>> {
             let mut i = n - 1;
             FilterAfterDetection {
                 loc: self,
@@ -642,11 +613,11 @@ pub mod filter {
         fn separated_by(
             self,
             diff: T,
-        ) -> FilterLocated<T, Y, S, I, IC, Self, impl EvalState<T, Y, S, I, IC, bool>> {
+        ) -> FilterLocated<T, Y, I, IC, Self, impl EvalState<T, Y, I, IC, bool>> {
             let mut prev = T::min_value().expect("Numerical type does not have mininimum value");
             FilterLocated {
                 loc: self,
-                filter: StateFn::new(move |&StateRef::<T, Y, S, I, IC> { t, .. }| {
+                filter: StateFn::new(move |&StateRef::<T, Y, I, IC> { t, .. }| {
                     if t >= prev + diff {
                         prev = t;
                         true
@@ -661,10 +632,10 @@ pub mod filter {
         fn in_interval(
             self,
             interval: impl std::ops::RangeBounds<T>,
-        ) -> FilterLocated<T, Y, S, I, IC, Self, impl EvalState<T, Y, S, I, IC, bool>> {
+        ) -> FilterLocated<T, Y, I, IC, Self, impl EvalState<T, Y, I, IC, bool>> {
             FilterLocated {
                 loc: self,
-                filter: StateFn::new(move |&StateRef::<T, Y, S, I, IC> { t, .. }| {
+                filter: StateFn::new(move |&StateRef::<T, Y, I, IC> { t, .. }| {
                     interval.contains(&t)
                 }),
                 _state: std::marker::PhantomData,
@@ -673,8 +644,7 @@ pub mod filter {
         fn on_times(
             self,
             iter: impl IntoIterator<Item = usize>,
-        ) -> FilterAfterDetection<T, Y, S, I, IC, Self, impl EvalState<T, Y, S, I, IC, bool>>
-        {
+        ) -> FilterAfterDetection<T, Y, I, IC, Self, impl EvalState<T, Y, I, IC, bool>> {
             let mut i: usize = 0;
             let mut iter = iter.into_iter().peekable();
             FilterAfterDetection {
@@ -699,11 +669,10 @@ pub mod filter {
     impl<
         T: RealField + Copy + FromPrimitive,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        L: Locate<T, Y, S, I, IC>,
-    > Filter<T, Y, S, I, IC> for L
+        L: Locate<T, Y, I, IC>,
+    > Filter<T, Y, I, IC> for L
     {
     }
 }
@@ -726,14 +695,13 @@ pub mod loc_callback {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        L: Locate<T, Y, S, I, IC>,
+        L: Locate<T, Y, I, IC>,
         Other,
-    > Detect<T, Y, S, I, IC> for LocCallback<L, Other>
+    > Detect<T, Y, I, IC> for LocCallback<L, Other>
     {
-        fn detect(&mut self, state: &State<T, Y, S, I, IC>) -> bool {
+        fn detect(&mut self, state: &State<T, Y, I, IC>) -> bool {
             self.0.detect(state)
         }
     }
@@ -741,14 +709,13 @@ pub mod loc_callback {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        L: Locate<T, Y, S, I, IC>,
+        L: Locate<T, Y, I, IC>,
         Other,
-    > Locate<T, Y, S, I, IC> for LocCallback<L, Other>
+    > Locate<T, Y, I, IC> for LocCallback<L, Other>
     {
-        fn locate(&mut self, state: &State<T, Y, S, I, IC>) -> T {
+        fn locate(&mut self, state: &State<T, Y, I, IC>) -> T {
             self.0.locate(state)
         }
     }
@@ -756,23 +723,22 @@ pub mod loc_callback {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         Output,
-        C: EvalState<T, Y, S, I, IC, Output>,
+        C: EvalState<T, Y, I, IC, Output>,
         Other,
-    > EvalState<T, Y, S, I, IC, Output> for LocCallback<Other, C>
+    > EvalState<T, Y, I, IC, Output> for LocCallback<Other, C>
     {
-        fn eval_curr(&mut self, state: &State<T, Y, S, I, IC>) -> Output {
+        fn eval_curr(&mut self, state: &State<T, Y, I, IC>) -> Output {
             self.1.eval_curr(state)
         }
 
-        fn eval_prev(&mut self, state: &State<T, Y, S, I, IC>) -> Output {
+        fn eval_prev(&mut self, state: &State<T, Y, I, IC>) -> Output {
             self.1.eval_prev(state)
         }
 
-        fn eval_at(&mut self, state: &State<T, Y, S, I, IC>, t: T) -> Output {
+        fn eval_at(&mut self, state: &State<T, Y, I, IC>, t: T) -> Output {
             self.1.eval_at(state, t)
         }
     }
@@ -780,15 +746,14 @@ pub mod loc_callback {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
         Output,
-        C: EvalMutState<T, Y, S, I, IC, Output>,
+        C: EvalMutState<T, Y, I, IC, Output>,
         Other,
-    > EvalMutState<T, Y, S, I, IC, Output> for LocCallback<Other, C>
+    > EvalMutState<T, Y, I, IC, Output> for LocCallback<Other, C>
     {
-        fn eval_mut(&mut self, state: &mut State<T, Y, S, I, IC>) -> Output {
+        fn eval_mut(&mut self, state: &mut State<T, Y, I, IC>) -> Output {
             self.1.eval_mut(state)
         }
     }
@@ -803,14 +768,13 @@ pub mod loc_hlist {
     pub trait LocateEarliestImpl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
     >
     {
         fn locate_earliest_impl(
             &mut self,
-            state: &State<T, Y, S, I, IC>,
+            state: &State<T, Y, I, IC>,
             self_index: &mut usize,
             earliest_index: &mut usize,
             earliest_time: &mut Option<T>,
@@ -820,15 +784,14 @@ pub mod loc_hlist {
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        L: Locate<T, Y, S, I, IC>,
-    > LocateEarliestImpl<T, Y, S, I, IC> for L
+        L: Locate<T, Y, I, IC>,
+    > LocateEarliestImpl<T, Y, I, IC> for L
     {
         fn locate_earliest_impl(
             &mut self,
-            state: &State<T, Y, S, I, IC>,
+            state: &State<T, Y, I, IC>,
             self_index: &mut usize,
             earliest_index: &mut usize,
             earliest_time: &mut Option<T>,
@@ -848,13 +811,12 @@ pub mod loc_hlist {
             trait LocateEarliestImpl<
                 T: RealField + Copy,
                 Y: RealVectorSpace<T>,
-                const S: usize,
                 const I: usize,
                 IC: InitialCondition<T, Y>,
             > {
             fn locate_earliest_impl(
                 &mut self,
-                state: &State<T, Y, S, I, IC>,
+                state: &State<T, Y, I, IC>,
                 self_index: &mut usize,
                 earliest_index: &mut usize,
                 earliest_time: &mut Option<T>,
@@ -865,24 +827,22 @@ pub mod loc_hlist {
     pub trait HListLocateEarliest<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
     >
     {
-        fn locate_earliest(&mut self, state: &State<T, Y, S, I, IC>) -> Option<(usize, T)>;
+        fn locate_earliest(&mut self, state: &State<T, Y, I, IC>) -> Option<(usize, T)>;
     }
 
     impl<
         T: RealField + Copy,
         Y: RealVectorSpace<T>,
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, Y>,
-        U: HListLocateEarliestImpl<T, Y, S, I, IC>,
-    > HListLocateEarliest<T, Y, S, I, IC> for U
+        U: HListLocateEarliestImpl<T, Y, I, IC>,
+    > HListLocateEarliest<T, Y, I, IC> for U
     {
-        fn locate_earliest(&mut self, state: &State<T, Y, S, I, IC>) -> Option<(usize, T)> {
+        fn locate_earliest(&mut self, state: &State<T, Y, I, IC>) -> Option<(usize, T)> {
             let mut index = 0;
             let mut earliest_time = None;
             self.locate_earliest_impl(state, &mut 0, &mut index, &mut earliest_time);
@@ -894,10 +854,9 @@ pub mod loc_hlist {
 macro_rules! loc_constructor {
     ($fn:ident, $type:ty, $detection:ident, $location:ident) => {
         pub fn $fn<
-            const S: usize,
             const I: usize,
             IC: InitialCondition<T, P>,
-            F: FnMut(&StateRef<T, P, S, I, IC>) -> $type,
+            F: FnMut(&StateRef<T, P, I, IC>) -> $type,
         >(
             f: F,
         ) -> LocatorStateFn<
@@ -931,11 +890,11 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
     loc_constructor! {is_true,      bool, IsTrue,      BisectionBool}
     loc_constructor! {is_false,     bool, IsFalse,     BisectionBool}
 
-    pub fn step<const S: usize, const I: usize, IC: InitialCondition<T, P>>() -> LocatorStateFn<
+    pub fn step<const I: usize, IC: InitialCondition<T, P>>() -> LocatorStateFn<
         T,
         P,
         bool,
-        StateFn<T, P, bool, impl FnMut(&StateRef<T, P, S, I, IC>) -> bool, false>,
+        StateFn<T, P, bool, impl FnMut(&StateRef<T, P, I, IC>) -> bool, false>,
         detection_method::Step,
         location_method::StepEnd,
     > {
@@ -948,10 +907,9 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
     }
 
     pub fn propagated_discontinuity<
-        const S: usize,
         const I: usize,
         IC: InitialCondition<T, P>,
-        F: FnMut(&StateRef<T, P, S, I, IC>) -> T,
+        F: FnMut(&StateRef<T, P, I, IC>) -> T,
     >(
         delayed: F,
         smoothing_order: usize,
@@ -985,13 +943,12 @@ pub struct DedupLocF<T, L> {
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
-    L: Detect<T, P, S, I, IC>,
-> Detect<T, P, S, I, IC> for DedupLocF<T, L>
+    L: Detect<T, P, I, IC>,
+> Detect<T, P, I, IC> for DedupLocF<T, L>
 {
-    fn detect(&mut self, state: &State<T, P, S, I, IC>) -> bool {
+    fn detect(&mut self, state: &State<T, P, I, IC>) -> bool {
         self.last_call
             .is_none_or(|last_call| state.t_prev > last_call)
             && self.detect(state)
@@ -1000,16 +957,15 @@ impl<
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
-    L: Locate<T, P, S, I, IC>,
-> Locate<T, P, S, I, IC> for DedupLocF<T, L>
+    L: Locate<T, P, I, IC>,
+> Locate<T, P, I, IC> for DedupLocF<T, L>
 {
-    fn locate(&mut self, state: &State<T, P, S, I, IC>) -> T {
+    fn locate(&mut self, state: &State<T, P, I, IC>) -> T {
         self.loc_f.locate(state)
     }
-    fn detect_and_locate(&mut self, state: &State<T, P, S, I, IC>) -> Option<T> {
+    fn detect_and_locate(&mut self, state: &State<T, P, I, IC>) -> Option<T> {
         if self
             .last_call
             .is_none_or(|last_call| state.t_prev > last_call)
@@ -1023,14 +979,13 @@ impl<
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    L: EvalMutState<T, P, S, I, IC, Output>,
-> EvalMutState<T, P, S, I, IC, Output> for DedupLocF<T, L>
+    L: EvalMutState<T, P, I, IC, Output>,
+> EvalMutState<T, P, I, IC, Output> for DedupLocF<T, L>
 {
-    fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) -> Output {
+    fn eval_mut(&mut self, state: &mut State<T, P, I, IC>) -> Output {
         self.last_call = Some(state.t_curr);
         self.loc_f.eval_mut(state)
     }
@@ -1038,24 +993,23 @@ impl<
 impl<
     T: RealField + Copy,
     P: RealVectorSpace<T>,
-    const S: usize,
     const I: usize,
     IC: InitialCondition<T, P>,
     Output,
-    L: EvalState<T, P, S, I, IC, Output>,
-> EvalState<T, P, S, I, IC, Output> for DedupLocF<T, L>
+    L: EvalState<T, P, I, IC, Output>,
+> EvalState<T, P, I, IC, Output> for DedupLocF<T, L>
 {
-    fn eval_curr(&mut self, state: &State<T, P, S, I, IC>) -> Output {
+    fn eval_curr(&mut self, state: &State<T, P, I, IC>) -> Output {
         self.last_call = Some(state.t_curr);
         self.loc_f.eval_curr(state)
     }
 
-    fn eval_prev(&mut self, state: &State<T, P, S, I, IC>) -> Output {
+    fn eval_prev(&mut self, state: &State<T, P, I, IC>) -> Output {
         self.last_call = Some(state.t_prev);
         self.loc_f.eval_prev(state)
     }
 
-    fn eval_at(&mut self, state: &State<T, P, S, I, IC>, t: T) -> Output {
+    fn eval_at(&mut self, state: &State<T, P, I, IC>, t: T) -> Output {
         self.last_call = Some(t);
         self.loc_f.eval_at(state, t)
     }

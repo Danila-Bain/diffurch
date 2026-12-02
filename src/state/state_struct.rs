@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 
 #[derive(Clone)]
 #[autoimpl(Debug ignore self.p_init where T: std::fmt::Debug, P: std::fmt::Debug)]
-pub struct StateHistory<T: RealField, P: RealVectorSpace<T>, const S: usize, const I: usize, IC> {
+pub struct StateHistory<T: RealField, P: RealVectorSpace<T>, const I: usize, IC> {
     pub history_duration: T,
     pub t_init: T,
     pub p_init: IC,
@@ -23,8 +23,8 @@ pub struct StateHistory<T: RealField, P: RealVectorSpace<T>, const S: usize, con
 }
 
 #[autoimpl(Debug ignore self.history where T: std::fmt::Debug, P: std::fmt::Debug)]
-pub struct State<T: RealField + Copy, P: RealVectorSpace<T>, const S: usize, const I: usize, IC> {
-    pub history: StateHistory<T, P, S, I, IC>,
+pub struct State<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC> {
+    pub history: StateHistory<T, P, I, IC>,
 
     pub t_curr: T,
     pub t_prev: T,
@@ -39,13 +39,8 @@ pub struct State<T: RealField + Copy, P: RealVectorSpace<T>, const S: usize, con
     pub i_curr: Polynomial<I, T, P>,
 }
 
-impl<
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> State<T, P, S, I, IC>
+impl<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    State<T, P, I, IC>
 {
     pub fn new(t_init: T, t_span: T, p_init: IC, disco_init: VecDeque<(T, usize)>) -> Self {
         let p = p_init.eval::<0>(t_init);
@@ -110,9 +105,9 @@ impl<
         }
     }
 
-    pub fn make_step(
+    pub fn make_step<const S: usize>(
         &mut self,
-        rhs: &mut impl EvalState<T, P, S, I, IC, P>,
+        rhs: &mut impl EvalState<T, P, I, IC, P>,
         rk: &ButcherTableu<T, S, I>,
         t_step: T,
     ) {
@@ -131,13 +126,8 @@ impl<
     }
 }
 
-impl<
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
-> StateHistory<T, P, S, I, IC>
+impl<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCondition<T, P>>
+    StateHistory<T, P, I, IC>
 {
     pub fn get_interpolation_and_point(&self, t: T) -> (&Polynomial<I, T, P>, T, T) {
         let i = self.t_deque.partition_point(|t_i| t_i <= &t); // first i : t_seq[i] > t

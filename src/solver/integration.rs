@@ -36,17 +36,16 @@ impl<
         >,
     >
 {
-    pub fn run(self) -> State<T, P, S, I, Initial>
+    pub fn run(self) -> State<T, P, I, Initial>
     where
-        Equation: EvalState<T, P, S, I, Initial, P>,
+        Equation: EvalState<T, P, I, Initial, P>,
         Interval: IntegrationInterval<T>,
         Initial: InitialCondition<T, P>,
         Stepsize: StepsizeController<T, P>,
-        OnStart: EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnStep: EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnStop: EvalMutStateFnHList<T, P, S, I, Initial, ()>,
-        OnLoc:
-            HListLocateEarliest<T, P, S, I, Initial> + EvalMutStateFnHList<T, P, S, I, Initial, ()>,
+        OnStart: EvalMutStateFnHList<T, P, I, Initial, ()>,
+        OnStep: EvalMutStateFnHList<T, P, I, Initial, ()>,
+        OnStop: EvalMutStateFnHList<T, P, I, Initial, ()>,
+        OnLoc: HListLocateEarliest<T, P, I, Initial> + EvalMutStateFnHList<T, P, I, Initial, ()>,
     {
         let SolverConfig {
             ivp,

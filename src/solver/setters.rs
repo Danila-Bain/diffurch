@@ -255,7 +255,7 @@ impl<
         >,
     >
 {
-    pub fn equation<F: FnMut(&StateRef<T, P, S, I, Initial>) -> P>(
+    pub fn equation<F: FnMut(&StateRef<T, P, I, Initial>) -> P>(
         self,
         equation: F,
     ) -> <Self as IVPTransitions>::WithEquation<F> {
@@ -293,7 +293,7 @@ impl<
         >,
     >
 {
-    pub fn on_step<C: FnMut(&StateRef<T, P, S, I, Initial>)>(
+    pub fn on_step<C: FnMut(&StateRef<T, P, I, Initial>)>(
         self,
         callback: C,
     ) -> <Self as EventTransitions>::WithOnStep<C> {
@@ -305,7 +305,7 @@ impl<
         })
     }
 
-    pub fn on_start<C: FnMut(&StateRef<T, P, S, I, Initial>)>(
+    pub fn on_start<C: FnMut(&StateRef<T, P, I, Initial>)>(
         self,
         callback: C,
     ) -> <Self as EventTransitions>::WithOnStart<C, false> {
@@ -317,7 +317,7 @@ impl<
         })
     }
 
-    pub fn on_stop<C: FnMut(&StateRef<T, P, S, I, Initial>)>(
+    pub fn on_stop<C: FnMut(&StateRef<T, P, I, Initial>)>(
         self,
         callback: C,
     ) -> <Self as EventTransitions>::WithOnStop<C> {
@@ -329,7 +329,7 @@ impl<
         })
     }
 
-    pub fn on_start_mut<C: FnMut(&mut StateRefMut<T, P, S, I, Initial>)>(
+    pub fn on_start_mut<C: FnMut(&mut StateRefMut<T, P, I, Initial>)>(
         self,
         callback: C,
     ) -> <Self as EventTransitions>::WithOnStart<C, true> {
@@ -341,7 +341,7 @@ impl<
         })
     }
 
-    pub fn on<L: Locate<T, P, S, I, Initial>, C: FnMut(&StateRef<T, P, S, I, Initial>)>(
+    pub fn on<L: Locate<T, P, I, Initial>, C: FnMut(&StateRef<T, P, I, Initial>)>(
         self,
         loc: L,
         callback: C,
@@ -360,7 +360,7 @@ impl<
         })
     }
 
-    pub fn on_mut<L: Locate<T, P, S, I, Initial>, C: FnMut(&mut StateRefMut<T, P, S, I, Initial>)>(
+    pub fn on_mut<L: Locate<T, P, I, Initial>, C: FnMut(&mut StateRefMut<T, P, I, Initial>)>(
         self,
         loc: L,
         callback: C,
@@ -379,7 +379,7 @@ impl<
         })
     }
 
-    pub fn with_delayed_argument<Delayed: FnMut(&StateRef<T, P, S, I, Initial>) -> T>(
+    pub fn with_delayed_argument<Delayed: FnMut(&StateRef<T, P, I, Initial>) -> T>(
         self,
         delayed: Delayed,
         smoothing_order: usize,
@@ -407,9 +407,7 @@ impl<
         delay: T,
         smoothing_order: usize,
         max_tracked_disco_order: usize,
-    ) -> <Self as EventTransitions>::WithDelayedArgument<
-        impl FnMut(&StateRef<T, P, S, I, Initial>) -> T,
-    >
+    ) -> <Self as EventTransitions>::WithDelayedArgument<impl FnMut(&StateRef<T, P, I, Initial>) -> T>
     where
         Initial: InitialCondition<T, P>,
     {
