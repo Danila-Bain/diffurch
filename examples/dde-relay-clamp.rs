@@ -8,7 +8,7 @@ fn main() {
     assert!(sigma >= 0.);
     assert!(sigma <= 2.);
     const T: f64 = 1.;
-    assert!(T > 0.);
+    const { assert!(T > 0.) };
     let v0 = 1.;
     assert!(v0 >= 0.);
 

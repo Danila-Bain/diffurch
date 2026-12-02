@@ -2,7 +2,7 @@ use nalgebra::RealField;
 
 use crate::{
     initial_condition::InitialCondition,
-    state::{StateHistory, state::State},
+    state::{StateHistory, state_struct::State},
     traits::RealVectorSpace,
 };
 use impl_tools::autoimpl;

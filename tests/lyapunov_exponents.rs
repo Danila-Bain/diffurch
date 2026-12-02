@@ -25,7 +25,8 @@ fn linear_1_const() {
                 },
             )
             .run();
-        return lambda / tmax;
+
+        lambda / tmax
     }
     assert!(0. == the_lyapunov_exponent(0., 100.));
     for tmax in [10., 100., 1000., 10_000., 100_000., 200_000.] {
@@ -63,7 +64,8 @@ fn linear_1_sin() {
                 },
             )
             .run();
-        return lambda / tmax;
+
+        lambda / tmax
     }
     assert!(0. == the_lyapunov_exponent(0., 100.));
     for tmax in [10., 100., 1000., 10_000., 100_000., 200_000.] {
@@ -129,7 +131,7 @@ fn linear_const_3_real() {
 
         lambdas /= tmax;
 
-        return lambdas.as_slice().try_into().unwrap();
+        lambdas.as_slice().try_into().unwrap()
     }
     for tmax in [10., 100., 1000., 10_000., 100_000., 200_000.] {
         for true_lambdas in [
@@ -207,7 +209,7 @@ fn linear_const_3_complex() {
 
         lambdas /= tmax;
 
-        return lambdas.as_slice().try_into().unwrap();
+        lambdas.as_slice().try_into().unwrap()
     }
     for tmax in [10., 100., 1000., 10_000., 100_000., 200_000.] {
         for (l1, (re, im)) in [

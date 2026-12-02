@@ -443,7 +443,7 @@ pub mod propagation {
     > EvalMutState<T, P, S, I, IC, ()>
         for LocatorStateFn<T, P, T, Propagator<T, Delayed>, Propagation, L>
     {
-        fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) -> () {
+        fn eval_mut(&mut self, state: &mut State<T, P, S, I, IC>) {
             if self.f.tracked_disco_order < state.rk.order {
                 state
                     .history
