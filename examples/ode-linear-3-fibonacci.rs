@@ -7,6 +7,7 @@ use nalgebra::{Vector3, matrix};
 // On the construction of equation, see comments below.
 
 fn main() {
+    #[expect(clippy::approx_constant)]
     // magic matrix of the system (see derivation below)
     let a = matrix![
         -0.21520447048200203, 0.43040894096400406, 3.141592653589793;
