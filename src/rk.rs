@@ -19,46 +19,44 @@ pub struct ButcherTableu<T, const S: usize, const I: usize = S> {
     pub bi: [Polynomial<I, T, T>; S],
 }
 
-pub fn make_step<
-    T: RealField + Copy,
-    P: RealVectorSpace<T>,
-    const S: usize,
-    const I: usize,
-    IC: InitialCondition<T, P>,
->(
-    state: &mut State<T, P, I, IC>,
-    rhs: &mut impl EvalState<T, P, I, IC, P>,
-    rk: &ButcherTableu<T, S, I>,
-    t_step: T,
-) {
-    let mut k_curr: [P; S] = [P::zero(); S]; // todo: remove costly initialization
+impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I> {
+    pub fn make_step<P: RealVectorSpace<T>, IC: InitialCondition<T, P>>(
+        &self,
+        state: &mut State<T, P, I, IC>,
+        rhs: &mut impl EvalState<T, P, I, IC, P>,
+        t_step: T,
+    ) {
+        let mut k_curr: [P; S] = [P::zero(); S]; // todo: remove costly initialization
 
-    if state.t_prev != state.t_curr {
-        k_curr[0] = state.d_curr; // todo: remove this branching
-    } else {
-        k_curr[0] = rhs.eval_curr(state);
-    }
+        if state.t_prev != state.t_curr {
+            k_curr[0] = state.d_curr; // todo: remove this branching
+        } else {
+            k_curr[0] = rhs.eval_curr(state);
+        }
 
-    state.t_prev = state.t_curr;
-    state.p_prev = state.p_curr;
-    state.d_prev = state.d_curr;
+        state.t_prev = state.t_curr;
+        state.p_prev = state.p_curr;
+        state.d_prev = state.d_curr;
 
-    for i in 1..S {
-        state.t_curr = state.t_prev + rk.c[i] * t_step;
+        for i in 1..S {
+            state.t_curr = state.t_prev + self.c[i] * t_step;
+            state.p_curr = state.p_prev
+                + (0..i).fold(P::zero(), |acc, j| acc + k_curr[j] * self.a[i][j]) * t_step;
+            k_curr[i] = rhs.eval_curr(state);
+        }
+
         state.p_curr =
-            state.p_prev + (0..i).fold(P::zero(), |acc, j| acc + k_curr[j] * rk.a[i][j]) * t_step;
-        k_curr[i] = rhs.eval_curr(state);
+            state.p_prev + (0..S).fold(P::zero(), |acc, j| acc + k_curr[j] * self.b[j]) * t_step;
+        state.t_curr = state.t_prev + t_step;
+        state.d_curr = rhs.eval_curr(state);
+
+        state.e_curr = (0..S).fold(P::zero(), |acc, j| {
+            acc + k_curr[j] * (self.b2[j] - self.b[j])
+        }) * t_step;
+
+        state.i_curr =
+            self.dense_output_coefficients(&state.p_prev, state.t_curr - state.t_prev, &k_curr);
     }
-
-    state.p_curr =
-        state.p_prev + (0..S).fold(P::zero(), |acc, j| acc + k_curr[j] * rk.b[j]) * t_step;
-    state.t_curr = state.t_prev + t_step;
-    state.d_curr = rhs.eval_curr(state);
-
-    state.e_curr = (0..S).fold(P::zero(), |acc, j| acc + k_curr[j] * (rk.b2[j] - rk.b[j])) * t_step;
-
-    state.i_curr =
-        rk.dense_output_coefficients(&state.p_prev, state.t_curr - state.t_prev, &k_curr);
 }
 
 impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I> {

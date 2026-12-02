@@ -4,7 +4,6 @@ use nalgebra::RealField;
 use crate::{
     ButcherTableu,
     initial_condition::InitialCondition,
-    make_step,
     state::state_fn::EvalState,
     traits::{Polynomial, RealVectorSpace},
 };
@@ -111,7 +110,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>, const I: usize, IC: InitialCond
         rk: &ButcherTableu<T, S, I>,
         t_step: T,
     ) {
-        make_step(self, rhs, rk, t_step)
+        rk.make_step(self, rhs, t_step);
     }
     pub fn make_zero_step(&mut self) {
         self.t_prev = self.t_curr;
