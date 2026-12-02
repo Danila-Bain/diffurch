@@ -33,7 +33,7 @@ fn time() {
         })
         .run();
 
-    for (t, x) in tt.into_iter().zip(xx.into_iter()) {
+    for (t, x) in tt.into_iter().zip(xx) {
         assert_eq!(x, solution(t));
     }
 }
@@ -57,7 +57,7 @@ fn time2() {
         })
         .run();
 
-    for (t, x) in tt.into_iter().zip(xx.into_iter()) {
+    for (t, x) in tt.into_iter().zip(xx) {
         assert_eq!(x, solution(t));
     }
 }
