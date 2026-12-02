@@ -2,7 +2,9 @@ use impl_tools::autoimpl;
 use nalgebra::RealField;
 
 use crate::{
+    ButcherTableu,
     initial_condition::InitialCondition,
+    make_step,
     state::state_fn::EvalState,
     traits::{Polynomial, RealVectorSpace},
 };
@@ -89,58 +91,24 @@ impl<
     }
 
     pub fn eval(&self, t: T) -> P {
+        // todo: handle or document zero step case
         if t >= self.t_prev && t <= self.t_curr {
             let t_step = self.t_curr - self.t_prev;
             let theta = (t - self.t_prev) / t_step;
-            self.rk
-                .dense_output::<0, P>(&self.p_prev, t_step, theta, &self.k_curr)
+            self.i_curr.eval(theta)
         } else {
             self.history.eval(t)
         }
     }
     pub fn eval_derivative(&self, t: T) -> P {
+        // todo: handle or document zero step case
         if t >= self.t_prev && t <= self.t_curr {
             let t_step = self.t_curr - self.t_prev;
             let theta = (t - self.t_prev) / t_step;
-            self.rk
-                .dense_output::<1, P>(&self.p_prev, t_step, theta, &self.k_curr)
+            self.i_curr.eval_derivative(theta) / t_step
         } else {
             self.history.eval_derivative(t)
         }
-    }
-
-    pub fn make_step(&mut self, rhs: &mut impl EvalState<T, P, S, I, IC, P>, t_step: T) {
-        if self.t_prev != self.t_curr {
-            self.k_curr[0] = self.d_curr;
-        } else {
-            self.k_curr[0] = rhs.eval_curr(self);
-        }
-
-        self.t_prev = self.t_curr;
-        self.p_prev = self.p_curr;
-        self.d_prev = self.d_curr;
-
-        for i in 1..S {
-            self.t_curr = self.t_prev + self.rk.c[i] * t_step;
-            self.p_curr = self.p_prev
-                + (0..i).fold(P::zero(), |acc, j| acc + self.k_curr[j] * self.rk.a[i][j]) * t_step;
-            self.k_curr[i] = rhs.eval_curr(self);
-        }
-
-        self.p_curr = self.p_prev
-            + (0..S).fold(P::zero(), |acc, j| acc + self.k_curr[j] * self.rk.b[j]) * t_step;
-        self.t_curr = self.t_prev + t_step;
-        self.d_curr = rhs.eval_curr(self);
-
-        self.e_curr = (0..S).fold(P::zero(), |acc, j| {
-            acc + self.k_curr[j] * (self.rk.b2[j] - self.rk.b[j])
-        }) * t_step;
-
-        self.i_curr = self.rk.dense_output_coefficients(
-            &self.p_prev,
-            self.t_curr - self.t_prev,
-            &self.k_curr,
-        );
     }
 
     pub fn commit_step(&mut self) {
@@ -164,6 +132,14 @@ impl<
         }
     }
 
+    pub fn make_step(
+        &mut self,
+        rhs: &mut impl EvalState<T, P, S, I, IC, P>,
+        rk: &ButcherTableu<T, S, I>,
+        t_step: T,
+    ) {
+        make_step(self, rhs, rk, t_step)
+    }
     pub fn make_zero_step(&mut self) {
         self.t_prev = self.t_curr;
         self.p_prev = self.p_curr;

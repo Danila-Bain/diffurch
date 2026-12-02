@@ -1,6 +1,10 @@
-use std::array::{self, from_fn};
+use std::array::from_fn;
 
-use crate::traits::{Polynomial, RealVectorSpace};
+use crate::{
+    initial_condition::InitialCondition,
+    state::{EvalState, State},
+    traits::{Polynomial, RealVectorSpace},
+};
 use nalgebra::RealField;
 
 #[derive(Clone, Copy, Debug)]
@@ -13,6 +17,48 @@ pub struct ButcherTableu<T, const S: usize, const I: usize = S> {
     pub b2: [T; S],
     pub c: [T; S],
     pub bi: [Polynomial<I, T, T>; S],
+}
+
+pub fn make_step<
+    T: RealField + Copy,
+    P: RealVectorSpace<T>,
+    const S: usize,
+    const I: usize,
+    IC: InitialCondition<T, P>,
+>(
+    state: &mut State<T, P, S, I, IC>,
+    rhs: &mut impl EvalState<T, P, S, I, IC, P>,
+    rk: &ButcherTableu<T, S, I>,
+    t_step: T,
+) {
+    if state.t_prev != state.t_curr {
+        state.k_curr[0] = state.d_curr;
+    } else {
+        state.k_curr[0] = rhs.eval_curr(state);
+    }
+
+    state.t_prev = state.t_curr;
+    state.p_prev = state.p_curr;
+    state.d_prev = state.d_curr;
+
+    for i in 1..S {
+        state.t_curr = state.t_prev + rk.c[i] * t_step;
+        state.p_curr = state.p_prev
+            + (0..i).fold(P::zero(), |acc, j| acc + state.k_curr[j] * rk.a[i][j]) * t_step;
+        state.k_curr[i] = rhs.eval_curr(state);
+    }
+
+    state.p_curr =
+        state.p_prev + (0..S).fold(P::zero(), |acc, j| acc + state.k_curr[j] * rk.b[j]) * t_step;
+    state.t_curr = state.t_prev + t_step;
+    state.d_curr = rhs.eval_curr(state);
+
+    state.e_curr = (0..S).fold(P::zero(), |acc, j| {
+        acc + state.k_curr[j] * (rk.b2[j] - rk.b[j])
+    }) * t_step;
+
+    state.i_curr =
+        rk.dense_output_coefficients(&state.p_prev, state.t_curr - state.t_prev, &state.k_curr);
 }
 
 impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I> {

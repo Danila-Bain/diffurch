@@ -1,6 +1,5 @@
 use hlist2::ops::Append;
 use nalgebra::RealField;
-use num_traits::FromPrimitive;
 
 use crate::{
     initial_condition::InitialCondition,
@@ -72,17 +71,25 @@ impl<
         events.on_step.eval_mut(&mut state);
 
         while state.t_curr < t_end {
-            state.make_step(&mut rhs, stepsize.get().min(t_end - state.t_curr));
+            state.make_step(
+                &mut rhs,
+                &integrator.rk,
+                stepsize.get().min(t_end - state.t_curr),
+            );
             while stepsize.update(&state.e_curr) == StepStatus::Rejected {
                 state.undo_step();
-                state.make_step(&mut rhs, stepsize.get().min(t_end - state.t_curr));
+                state.make_step(
+                    &mut rhs,
+                    &integrator.rk,
+                    stepsize.get().min(t_end - state.t_curr),
+                );
             }
 
             if let Some((index, time)) = events.on_loc.locate_earliest(&state)
                 && time >= state.t_prev
             {
                 state.undo_step();
-                state.make_step(&mut rhs, time - state.t_curr);
+                state.make_step(&mut rhs, &integrator.rk, time - state.t_curr);
                 state.commit_step();
                 state.make_zero_step();
                 events.on_loc.eval_mut_at_index(&mut state, index);

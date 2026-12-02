@@ -4,7 +4,7 @@ use std::{
 };
 
 use nalgebra::RealField;
-use num_traits::{FromPrimitive, Zero};
+use num_traits::FromPrimitive;
 
 // use nalgebra::{Complex, RealField, SMatrix};
 
