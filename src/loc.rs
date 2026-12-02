@@ -456,6 +456,8 @@ pub mod propagation {
 
 pub mod filter {
 
+    use num_traits::FromPrimitive;
+
     use super::*;
 
     // FilterBeforeDetection
@@ -601,7 +603,7 @@ pub mod filter {
     }
 
     pub trait Filter<
-        T: RealField + Copy,
+        T: RealField + Copy + FromPrimitive,
         Y: RealVectorSpace<T>,
         const S: usize,
         const I: usize,
@@ -689,7 +691,7 @@ pub mod filter {
     }
 
     impl<
-        T: RealField + Copy,
+        T: RealField + Copy + FromPrimitive,
         Y: RealVectorSpace<T>,
         const S: usize,
         const I: usize,

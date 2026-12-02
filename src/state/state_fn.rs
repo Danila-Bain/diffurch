@@ -44,10 +44,10 @@ impl<
 > StateRef<'s, T, P, S, I, IC>
 {
     pub fn p(&self, t: T) -> P {
-        self.history.eval::<0>(t)
+        self.history.eval(t)
     }
     pub fn d(&self, t: T) -> P {
-        self.history.eval::<1>(t)
+        self.history.eval_derivative(t)
     }
 }
 
@@ -84,10 +84,10 @@ impl<
 > StateRefMut<'s, T, P, S, I, IC>
 {
     pub fn p(&self, t: T) -> P {
-        self.history.eval::<0>(t)
+        self.history.eval(t)
     }
     pub fn d(&self, t: T) -> P {
-        self.history.eval::<1>(t)
+        self.history.eval_derivative(t)
     }
     pub fn stop_integration(&mut self)
     where
@@ -188,8 +188,8 @@ impl<
         })
     }
     fn eval_at(&mut self, state: &State<T, P, S, I, IC>, t: T) -> Output {
-        let y = &state.eval::<0>(t);
-        let dy = &state.eval::<1>(t);
+        let y = &state.eval(t);
+        let dy = &state.eval_derivative(t);
         (self.f)(&StateRef {
             t,
             t_prev: t,

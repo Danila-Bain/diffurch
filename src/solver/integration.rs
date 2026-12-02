@@ -1,5 +1,6 @@
 use hlist2::ops::Append;
 use nalgebra::RealField;
+use num_traits::FromPrimitive;
 
 use crate::{
     initial_condition::InitialCondition,

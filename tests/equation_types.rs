@@ -150,6 +150,7 @@ fn ndde_sin() {
         .max_delay(tau)
         .stepsize(0.02)
         .on_step(|s| {
+            dbg!(s.t, (s.p - sol(s.t)).abs());
             assert!((s.p - sol(s.t)).abs() < 1e-11);
         })
         .run();

@@ -1,11 +1,12 @@
 use nalgebra::RealField;
+use num_traits::FromPrimitive;
 
 use crate::{initial_condition::InitialCondition, state::EvalMutState, traits::RealVectorSpace};
 
 pub struct StopIntegration();
 
 impl<
-    T: RealField + Copy,
+    T: RealField + Copy + FromPrimitive,
     Y: RealVectorSpace<T>,
     const S: usize,
     const I: usize,
