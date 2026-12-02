@@ -1,33 +1,41 @@
-use diffurch::*;
+use diffurch::{InitFn, Solver};
 
-fn main() {
-    // let k = 1f64;
-    // let tau = 1f64;
-    // let a = k / (k * tau).tan();
-    // let b = -k / (k * tau).sin();
+fn main() -> std::io::Result<()> {
+    let k = 1_f64;
+    let tau = 1_f64;
+    let a = k / (k * tau).tan();
+    let b = -k / (k * tau).sin();
+    let solution = |t: f64| (k * t).sin();
+    let mut points = Vec::new();
 
-    // let sol = |t: f64| (k * t).sin();
+    Solver::new::<f64, f64>()
+        .initial(InitFn(solution, ()))
+        .equation(|s| a * s.p + b * s.p(s.t - tau))
+        .interval(0. ..10.)
+        .max_delay(tau)
+        .stepsize(0.33)
+        .on_step(|s| {
+            // The old .subdivide(5) helper is tracked in TODO.md.
+            if s.t > s.t_prev {
+                for i in 1..5 {
+                    let t = s.t_prev + (s.t - s.t_prev) * f64::from(i) / 5.;
+                    points.push((t, s.p(t)));
+                }
+            }
+            points.push((s.t, *s.p));
+            println!(
+                "t={:.6} x={:.6} error={:.3e}",
+                s.t,
+                s.p,
+                s.p - solution(s.t)
+            );
+        })
+        .run();
 
-    // let mut t = vec![];
-    // let mut x = vec![];
-
-    // Solver::new()
-    //     .equation(state_fn!(|t, [x], [x_]| [a * x + b * x_(t - tau)]))
-    //     .initial(|t: f64| [sol(t)])
-    //     .interval(0. ..10.)
-    //     .stepsize(0.33)
-    //     .on_step(
-    //         event!(|t, [x]| [t, x])
-    //             .to_vecs([&mut t, &mut x])
-    //             .subdivide(5),
-    //     )
-    //     .on_step(Event::ode2_state().to_std())
-    //     .on_step(event!(|t, [x]| [t, x, x - sol(t)]).to_std())
-    //     .run();
-
-    // let mut plot = pgfplots::axis::plot::Plot2D::new();
-    // plot.coordinates = (0..t.len()).map(|i| (t[i], x[i]).into()).collect();
-    // pgfplots::Picture::from(plot)
-    //     .show_pdf(pgfplots::Engine::PdfLatex)
-    //     .unwrap();
+    let mut plot = pgfplots::axis::plot::Plot2D::new();
+    plot.coordinates = points.into_iter().map(Into::into).collect();
+    std::fs::write(
+        "dde-linear-1-sin.tex",
+        pgfplots::Picture::from(plot).standalone_string(),
+    )
 }

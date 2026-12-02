@@ -1,56 +1,62 @@
-// use std::cell::Cell;
+use std::cell::Cell;
 
-// use diffurch::{Filter, Loc, Solver, event, event_mut, state_fn};
+use diffurch::{Locator, Solver};
+use nalgebra::{Vector2, vector};
+use pgfplots::axis::{
+    Axis,
+    plot::{Plot2D, PlotKey},
+};
 
-fn main() {
-    // let k = 0.9;
-    // let g = Cell::new(9.8);
+fn main() -> std::io::Result<()> {
+    let k = 0.9;
+    let gravity = Cell::new(9.8);
+    let mut points = Vec::new();
+    let mut points_continuous = Vec::new();
 
-    // let mut points = Vec::new();
-    // let mut points_continuous = Vec::new();
+    type Loc = Locator<f64, Vector2<f64>>;
 
-    // Solver::new()
-    //     .equation(state_fn!(|[_x, dx]| [dx, -g.get()]))
-    //     .max_delay(f64::INFINITY)
-    //     .initial([1., -0.01])
-    //     .interval(0. ..8.58)
-    //     .on_step(
-    //         event!(|t, [x, _dx]| (t, x)).to_vec(&mut points).to_std(),
-    //         // .separated_by(0.01)
-    //         // .subdivide(21)
-    //     )
-    //     .on_step(
-    //         event!(|t, [x, _dx]| (t, x))
-    //             .to_vec(&mut points_continuous)
-    //             // .to_std()
-    //             .separated_by(0.01)
-    //             .subdivide(21),
-    //     )
-    //     .on(
-    //         Loc::new(state_fn!(|[_x, dx]| dx)).sign().bisection(),
-    //         event!(),
-    //     )
-    //     .on(
-    //         Loc::new(state_fn!(|[x, _dx]| x)).sign().bisection(),
-    //         event_mut!(|t, [_x, dx]| {
-    //             *dx *= k;
-    //             g.set(g.get() * -1.);
-    //             *t
-    //         })
-    //         .to_std(),
-    //     )
-    //     .run();
+    Solver::new::<f64, Vector2<f64>>()
+        .initial([1., -0.01])
+        .equation(|s| vector![s.p.y, -gravity.get()])
+        .interval(0. ..8.58)
+        .on(Loc::zero(|s| s.p.y), |_| {})
+        .on_mut(Loc::zero(|s| s.p.x), |s| {
+            s.p.y *= k;
+            gravity.set(-gravity.get());
+            println!("Gravity switched at t={:.6}", s.t);
+        })
+        .on_step(|s| {
+            // The old .subdivide(21).separated_by(0.01) helpers are tracked in TODO.md.
+            if let Some(&(previous, _)) = points.last()
+                && s.t > previous
+            {
+                for i in 1..21 {
+                    let t = previous + (s.t - previous) * f64::from(i) / 21.;
+                    if points_continuous
+                        .last()
+                        .is_none_or(|&(last, _)| t - last >= 0.01)
+                    {
+                        points_continuous.push((t, s.p(t).x));
+                    }
+                }
+            } else {
+                points_continuous.push((s.t, s.p.x));
+            }
+            points.push((s.t, s.p.x));
+            println!("t={:.6} x={:.6}", s.t, s.p.x);
+        })
+        .run();
 
-    // let mut axis = pgfplots::axis::Axis::new();
+    let mut axis = Axis::new();
+    for (color, coords) in [("red", points), ("blue", points_continuous)] {
+        let mut plot = Plot2D::new();
+        plot.coordinates = coords.into_iter().map(Into::into).collect();
+        plot.add_key(PlotKey::Custom(color.to_string()));
+        axis.plots.push(plot);
+    }
 
-    // for (color, coords) in [("red", points), ("blue", points_continuous)] {
-    //     let mut plot = pgfplots::axis::plot::Plot2D::new();
-    //     plot.coordinates = coords.into_iter().map(|p| p.into()).collect();
-    //     plot.add_key(pgfplots::axis::plot::PlotKey::Custom(color.to_string()));
-    //     axis.plots.push(plot);
-    // }
-
-    // pgfplots::Picture::from(axis)
-    //     .show_pdf(pgfplots::Engine::PdfLatex)
-    //     .unwrap();
+    std::fs::write(
+        "loc-switch-parameter.tex",
+        pgfplots::Picture::from(axis).standalone_string(),
+    )
 }

@@ -1,36 +1,39 @@
-use diffurch::*;
+use diffurch::{InitFn, Solver};
 
-fn main() {
-    // let k: f64 = 1.;
-    // let tau: f64 = 0.5;
+fn main() -> std::io::Result<()> {
+    let k = 1_f64;
+    let tau = 0.5_f64;
+    let a = -k * (k * tau).sin();
+    let b = (k * tau).cos();
+    let solution = |t: f64| (k * t).sin();
+    let derivative = |t: f64| k * (k * t).cos();
+    let mut points = Vec::new();
 
-    // // let a = -k * (k * tau).tan();
-    // // let b = 1. / (k * tau).cos();
+    Solver::new::<f64, f64>()
+        .initial(InitFn(solution, derivative))
+        .equation(|s| a * s.p(s.t - tau) + b * s.d(s.t - tau))
+        .interval(0. ..110.)
+        .max_delay(tau)
+        // .rk(&rk::RK98) // RK98 is tracked in TODO.md.
+        .stepsize(0.1)
+        .on_step(|s| {
+            // The old .separated_by(0.05) filter is tracked in TODO.md.
+            if points.last().is_none_or(|&(last, _)| s.t - last >= 0.05) {
+                points.push((s.t, *s.p));
+            }
+            println!(
+                "t={:.6} x={:.6} error={:.3e}",
+                s.t,
+                s.p,
+                s.p - solution(s.t)
+            );
+        })
+        .run();
 
-    // let sol = |t: f64| (k * t).sin();
-
-    // let mut t = Vec::new();
-    // let mut x = Vec::new();
-
-    // Solver::new()
-    //     .equation(state_fn!(|t, [_x], [x_]| [
-    //     -k * x_(t - tau) * (k * tau).sin() + x_.d(t - tau) * (k * tau).cos()
-    // ]))
-    //     .initial((|t: f64| [(k * t).sin()], |t: f64| [k * (k * t).cos()]))
-    //     .interval(0. .. 110.)
-    //     .rk(&rk::RK98)
-    //     .stepsize(0.1)
-    //     .on_step(
-    //         event!(|t, [x]| [t, x])
-    //             .to_vecs([&mut t, &mut x])
-    //             .separated_by(0.05),
-    //     )
-    //     .on_step(event!(|t, [x]| [t, x, x - sol(t)]).to_std())
-    //     .run();
-
-    // let mut plot = pgfplots::axis::plot::Plot2D::new();
-    // plot.coordinates = (0..t.len()).map(|i| (t[i], x[i]).into()).collect();
-    // pgfplots::Picture::from(plot)
-    //     .show_pdf(pgfplots::Engine::PdfLatex)
-    //     .unwrap();
+    let mut plot = pgfplots::axis::plot::Plot2D::new();
+    plot.coordinates = points.into_iter().map(Into::into).collect();
+    std::fs::write(
+        "ndde-linear-1-sin-2.tex",
+        pgfplots::Picture::from(plot).standalone_string(),
+    )
 }

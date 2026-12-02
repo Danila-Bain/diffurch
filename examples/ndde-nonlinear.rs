@@ -1,40 +1,50 @@
-use core::f64::consts::PI;
+use std::f64::consts::PI;
 
-use diffurch::*;
+use diffurch::{InitFn, Solver};
 
 const A: f64 = -1.;
 const T: f64 = 1.;
 
-fn solution(epsilon: f64, alpha: f64, beta: f64) {
-    // let mut t = Vec::new();
-    // let mut x = Vec::new();
-
-    // Solver::new()
-    //     .equation(state_fn!(|t, [x], [x_]| [-x
-    //         + (1. + epsilon) * x_.d(t - T)
-    //         + A * x_.d(t - T).powi(3)]))
-    //     .initial((
-    //         |t: f64| [alpha * (beta * t).sin()],
-    //         |t: f64| [alpha * beta * (beta * t).cos()],
-    //     ))
-    //     .interval(0. ..30.)
-    //     .on_step(event!(|t, [x]| (t, x)).to_std().separated_by(0.99))
-    //     .on_step(
-    //         event!(|t, [x]| [t, x])
-    //             .to_vecs([&mut t, &mut x])
-    //             .subdivide(5), // .in_range((range.end - T)..range.end),
-    //     )
-    //     .run();
-
-    // let mut plot = pgfplots::axis::plot::Plot2D::new();
-    // plot.coordinates = (0..t.len()).map(|i| (t[i], x[i]).into()).collect();
-    // pgfplots::Picture::from(plot)
-    //     .show_pdf(pgfplots::Engine::PdfLatex)
-    //     .unwrap();
-
-    // std::thread::sleep(std::time::Duration::from_secs(1))
+fn main() -> std::io::Result<()> {
+    solution(0.2, 0.01, 2. * PI)
 }
 
-fn main() {
-    // solution(0.2, 0.01, 2. * PI);
+fn solution(epsilon: f64, alpha: f64, beta: f64) -> std::io::Result<()> {
+    let mut points = Vec::new();
+    let mut last_print = f64::NEG_INFINITY;
+
+    Solver::new::<f64, f64>()
+        .initial(InitFn(
+            |t: f64| alpha * (beta * t).sin(),
+            |t: f64| alpha * beta * (beta * t).cos(),
+        ))
+        .equation(|s| {
+            let delayed_derivative = s.d(s.t - T);
+            -s.p + (1. + epsilon) * delayed_derivative + A * delayed_derivative.powi(3)
+        })
+        .interval(0. ..30.)
+        .max_delay(T)
+        .on_step(|s| {
+            // The old .separated_by(0.99) filter is tracked in TODO.md.
+            if s.t - last_print >= 0.99 {
+                println!("t={:.6} x={:.6}", s.t, s.p);
+                last_print = s.t;
+            }
+            // The old .subdivide(5) helper is tracked in TODO.md.
+            if s.t > s.t_prev {
+                for i in 1..5 {
+                    let t = s.t_prev + (s.t - s.t_prev) * f64::from(i) / 5.;
+                    points.push((t, s.p(t)));
+                }
+            }
+            points.push((s.t, *s.p));
+        })
+        .run();
+
+    let mut plot = pgfplots::axis::plot::Plot2D::new();
+    plot.coordinates = points.into_iter().map(Into::into).collect();
+    std::fs::write(
+        "ndde-nonlinear.tex",
+        pgfplots::Picture::from(plot).standalone_string(),
+    )
 }

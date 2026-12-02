@@ -11,7 +11,8 @@
 ## P1 — API usability and release readiness
 
 - [ ] **Detect the maximum delay automatically.** If a delay exceeds `max_delay`, double the history window and retry the integration from the initial conditions. Start with a positive estimate so repeated doubling can grow the window.
-- [ ] **Add built-in sampled output.** Let callers request a time grid and receive sampled values independently of the integration step size. Keep `on_step()` for streaming and custom observations.
+- [ ] **Add built-in sampled output.** Let callers request a time grid and receive sampled values independently of the integration step size. Support the old `subdivide` and `separated_by` use cases with dense samples within a step and minimum-spacing filters for output callbacks.
+- [ ] **Restore the RK98 method.** Port the previous RK98 tableau and verify its embedded estimate and dense output before using it in the oscillator, terminal plotting, and linear neutral-delay examples.
 - [ ] **Preserve the closure-based builder and narrow the public surface.** Keep the same workflow for scalar ODEs, named states, events, and delayed history, and preserve the module boundaries between integration, Runge–Kutta methods, history, and event location. Make solver storage private where builders or accessors suffice, and keep typed callback machinery out of the usual API documentation where possible.
 - [ ] **Support locating an event with no action.** Add a named builder method for landing on a locator so users can express the intent currently encoded by `.on(locator, |_| {})`.
 - [ ] **Make event storage generic.** Define the container operations the solver needs for registration and dispatch so it can work with an `HList`, a `Vec<Box<dyn …>>`, or a homogeneous collection of parameterized functors.
