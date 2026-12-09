@@ -6,8 +6,7 @@ use syn::{
     TypeParam, parse_macro_input, parse2, punctuated::Punctuated, spanned::Spanned,
 };
 
-#[proc_macro_derive(State, attributes(state))]
-pub fn my_derive_state(input: TokenStream) -> TokenStream {
+pub(super) fn expand(input: TokenStream) -> TokenStream {
     let derive_input = parse_macro_input!(input as DeriveInput);
     let struct_name = derive_input.ident;
 

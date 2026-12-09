@@ -1,4 +1,3 @@
-use derive_state::State;
 use diffurch::*;
 
 fn main() {

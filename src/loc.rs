@@ -760,7 +760,7 @@ pub mod loc_callback {
 
 pub mod loc_hlist {
 
-    use hlist2_trait_macro::TraitHList;
+    use diffurch_macros::TraitHList;
 
     use super::*;
 

@@ -1,5 +1,4 @@
-use derive_state::State;
-use diffurch::Solver;
+use diffurch::{Solver, State};
 use nalgebra::Vector2;
 
 #[test]

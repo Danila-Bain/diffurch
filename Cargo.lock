@@ -237,23 +237,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "derive_state"
-version = "0.1.0"
-dependencies = [
- "itertools",
- "proc-macro2",
- "quote",
- "syn",
-]
-
-[[package]]
 name = "diffurch"
 version = "0.0.4"
 dependencies = [
  "derive_more",
- "derive_state",
+ "diffurch-macros",
  "hlist2",
- "hlist2_trait_macro",
  "impl-tools",
  "maybe-debug",
  "nalgebra",
@@ -266,6 +255,17 @@ dependencies = [
  "serde_json",
  "term_size",
  "textplots",
+]
+
+[[package]]
+name = "diffurch-macros"
+version = "0.0.4"
+dependencies = [
+ "hlist2",
+ "itertools",
+ "proc-macro2",
+ "quote",
+ "syn",
 ]
 
 [[package]]
@@ -576,16 +576,6 @@ name = "hlist2"
 version = "0.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f7eb54f4bac1a3a7b45a3dcd8b60d78a2d0c06857695fb8a47b913e50f52c3ad"
-
-[[package]]
-name = "hlist2_trait_macro"
-version = "0.1.0"
-dependencies = [
- "hlist2",
- "proc-macro2",
- "quote",
- "syn",
-]
 
 [[package]]
 name = "iana-time-zone"

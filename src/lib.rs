@@ -23,4 +23,4 @@ pub use stepsize::AutomaticStepsize;
 pub use rk::*;
 pub type RK<T, const S: usize, const I: usize> = ButcherTableu<T, S, I>;
 
-pub use derive_state::State;
+pub use diffurch_macros::State;

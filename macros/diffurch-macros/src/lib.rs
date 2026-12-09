@@ -1,4 +1,6 @@
 /*!
+Procedural macros for Diffurch, including the `State` derive and `TraitHList!`.
+
 This crate defines a procedural macro [`TraitHList!`] that automatically generates trait implementations
 for [heterogeneous lists](https://docs.rs/hlist2/latest/hlist2/macro.hlist.html)
 from the [`hlist2`](https://docs.rs/hlist2) crate.
@@ -19,7 +21,7 @@ with support of generic parameters and lifetimes.
 
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 trait Check {
     fn is_integer(&self) -> bool;
@@ -77,7 +79,7 @@ for types, that rely on anonymous functions without dynamic dispatch with `dyn` 
 
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 trait AddOne {
     fn add_one(&self, x: &mut usize);
@@ -102,6 +104,7 @@ assert!(x == 5);
 ```
 */
 
+mod derive_state;
 mod trait_hlist_input;
 mod trait_hlist_method;
 mod angle_bracketed_generic_params;
@@ -139,7 +142,7 @@ use angle_bracketed_generic_params::AngleBracketedGenericParams;
 /// ## Basic Usage
 ///
 /// ```rust,ignore
-/// use hlist2_trait_macro::TraitHList;
+/// use diffurch_macros::TraitHList;
 ///
 /// TraitHList!{
 ///     [pub] HListTraitName for trait TraitName<...> where ... { 
@@ -150,7 +153,7 @@ use angle_bracketed_generic_params::AngleBracketedGenericParams;
 ///
 /// ```rust
 /// use hlist2::hlist;
-/// use hlist2_trait_macro::TraitHList;
+/// use diffurch_macros::TraitHList;
 ///
 /// trait MyTrait {
 ///     fn to_u32(&self) -> u32;
@@ -199,7 +202,7 @@ use angle_bracketed_generic_params::AngleBracketedGenericParams;
 /// usefull to avoid naming collisions.
 /// ```rust
 /// use hlist2::hlist;
-/// use hlist2_trait_macro::TraitHList;
+/// use diffurch_macros::TraitHList;
 ///
 /// TraitHList! {
 ///     IntoHlist for trait Into<T> {
@@ -219,7 +222,7 @@ use angle_bracketed_generic_params::AngleBracketedGenericParams;
 ///TraitHList
 /// ```rust
 /// use hlist2::hlist;
-/// use hlist2_trait_macro::TraitHList;
+/// use diffurch_macros::TraitHList;
 /// trait MyTrait<const N: usize, T: Into<i64>> {
 ///     fn a<U: Into<i64>>(&self, x: i64, y: U, z: T) -> bool;
 ///     fn b(self, x: i64, y: &i64, z: T) -> bool;
@@ -286,4 +289,10 @@ use angle_bracketed_generic_params::AngleBracketedGenericParams;
 pub fn TraitHList(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = syn::parse_macro_input!(input as TraitHListInput);
     proc_macro::TokenStream::from(input.expand())
+}
+
+/// Implements the arithmetic operations needed for a Diffurch state.
+#[proc_macro_derive(State, attributes(state))]
+pub fn derive_state(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    derive_state::expand(input)
 }

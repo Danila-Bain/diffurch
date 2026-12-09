@@ -1,4 +1,10 @@
-# `TraitHList` 
+# Diffurch macros
+
+This crate provides `#[derive(State)]` and `TraitHList!`. Users of Diffurch can import the derive macro as `diffurch::State`.
+
+## `TraitHList`
+
+The implementation was vendored from [hlist2_trait_macro at commit 0c5ccef](https://github.com/Danila-Bain/hlist2_trait_macro/tree/0c5ccef65845496649401d1fc7dc7bc1f508f638).
 
 `TraitHList` is a macro for `hlist2` crate (compile-time heterogeneous lists).
 
@@ -22,7 +28,7 @@ with support of generic parameters and lifetimes.
 
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 trait Check {
     fn is_integer(&self) -> bool;
@@ -80,7 +86,7 @@ for types, that rely on anonymous functions without dynamic dispatch with `dyn` 
 
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 trait AddOne {
     fn add_one(&self, x: &mut usize);
@@ -134,7 +140,7 @@ iteration capabilities.
 ## Basic Usage
 
 ```rust,ignore
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 TraitHList!{
     HListTraitName for trait TraitName<...> where ... { 
@@ -145,7 +151,7 @@ TraitHList!{
 
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 trait MyTrait {
     fn to_u32(&self) -> u32;
@@ -194,7 +200,7 @@ using attribute `#[name = ...]`, which can be
 usefull to avoid naming collisions.
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 TraitHList! {
     IntoHlist for trait Into<T> {
@@ -214,7 +220,7 @@ This generates a method `hlist_into` instead of the default `into`.
 raitHList
 ```rust
 use hlist2::hlist;
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 trait MyTrait<const N: usize, T: Into<i64>> {
     fn a<U: Into<i64>>(&self, x: i64, y: U, z: T) -> bool;
     fn b(self, x: i64, y: &i64, z: T) -> bool;

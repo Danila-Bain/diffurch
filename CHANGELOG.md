@@ -30,7 +30,7 @@
 - Ported examples including scalar exponential growth, Lorenz, the bouncing ball, the egg billiard, and the delayed clamp and relay models. Restored the linear DDE, linear and nonlinear neutral DDEs, harmonic oscillator, parameter switching, and terminal plotting examples.
 - Added tests for type inference, derived states, and Lyapunov exponent calculations, including the Lorenz system. Reworked the equation and delay-propagation tests for the new API.
 - Removed nightly feature gates from the library, tests, and examples, and removed the solver's dependency on the `replace` proc macro.
-- Vendored `hlist2_trait_macro` and configured it and `derive_state` as workspace packages with versioned local dependencies. Added license files and proc-macro package metadata.
+- Combined the HList macro and the state derive in `diffurch-macros`, a workspace package versioned alongside Diffurch. The derive is still available as `diffurch::State`.
 - Removed the old collections module and benchmark targets during the rewrite.
 
 ## 0.0.3 — 2025-07-16

@@ -1,5 +1,5 @@
 use hlist2::{HList, hlist};
-use hlist2_trait_macro::TraitHList;
+use diffurch_macros::TraitHList;
 
 #[test]
 fn simple_trait() {

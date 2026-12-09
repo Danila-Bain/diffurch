@@ -231,7 +231,7 @@ impl<
     }
 }
 
-hlist2_trait_macro::TraitHList! {
+diffurch_macros::TraitHList! {
     pub EvalStateFnHList for
         trait EvalState<
             T: RealField + Copy,
@@ -247,7 +247,7 @@ hlist2_trait_macro::TraitHList! {
     }
 }
 
-hlist2_trait_macro::TraitHList! {
+diffurch_macros::TraitHList! {
     pub EvalMutStateFnHList for
         trait EvalMutState<
             T: RealField + Copy,
