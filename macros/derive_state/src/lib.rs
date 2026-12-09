@@ -62,7 +62,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
 
                 meta_list.path.is_ident("state")
                     && parse2::<Ident>(meta_list.tokens.clone())
-                        .is_ok_and(|ident| ident.to_string() == "discrete")
+                        .is_ok_and(|ident| ident == "discrete")
             });
 
             FieldInfo {
@@ -174,7 +174,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                             #decl self.#path
                         }
                     } else {
-                        let added = add_elements(&ty, quote! {self.#path}, quote! {rhs.#path});
+                        let added = add_elements(ty, quote! {self.#path}, quote! {rhs.#path});
                         quote! {
                             #decl #added
                         }
@@ -238,7 +238,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                             #decl self.#path
                         }
                     } else {
-                        let sub = substract_elements(&ty, quote! {self.#path}, quote! {rhs.#path});
+                        let sub = substract_elements(ty, quote! {self.#path}, quote! {rhs.#path});
                         quote! {
                             #decl #sub
                         }
@@ -347,7 +347,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                             #decl self.#path
                         }
                     } else {
-                        let multiplied = multiply_elements(&ty, quote! {self.#path}, quote! {rhs});
+                        let multiplied = multiply_elements(ty, quote! {self.#path}, quote! {rhs});
                         quote! {
                             #decl #multiplied
                         }
@@ -418,7 +418,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                             #decl self.#path
                         }
                     } else {
-                        let divided = divide_elements(&ty, quote! {self.#path}, quote! {rhs});
+                        let divided = divide_elements(ty, quote! {self.#path}, quote! {rhs});
                         quote! {
                             #decl #divided
                         }
@@ -488,7 +488,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                             #decl self.#path
                         }
                     } else {
-                        let negated = negate_elements(&ty, quote! {self.#path});
+                        let negated = negate_elements(ty, quote! {self.#path});
                         quote! {
                             #decl #negated
                         }
@@ -516,11 +516,7 @@ pub fn my_derive_state(input: TokenStream) -> TokenStream {
                     quote! {[#zero; #len]}
                 }
                 syn::Type::Tuple(type_tuple) => {
-                    let zero: Vec<_> = type_tuple
-                        .elems
-                        .iter()
-                        .map(|ty| zero_elements(ty))
-                        .collect();
+                    let zero: Vec<_> = type_tuple.elems.iter().map(zero_elements).collect();
                     quote! { ( #(#zero),* ) }
                 }
                 _ => panic!(),

@@ -72,6 +72,8 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
                 let mut delta = P::zero();
                 for i in 0..S {
                     let mut b_i = T::zero();
+
+                    #[expect(clippy::needless_range_loop, reason = "We need theta powers as well")]
                     for j in 0..I {
                         b_i += self.bi[i].coefficients[j] * theta.powi(j as i32)
                     }
@@ -83,6 +85,7 @@ impl<T: RealField + Copy, const S: usize, const I: usize> ButcherTableu<T, S, I>
                 let mut delta = P::zero();
                 for i in 0..S {
                     let mut b_i = T::zero();
+                    #[expect(clippy::needless_range_loop, reason = "We need theta powers as well")]
                     for j in 1..I {
                         b_i += self.bi[i].coefficients[j]
                             * theta.powi((j - 1) as i32)

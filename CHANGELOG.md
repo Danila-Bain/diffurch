@@ -1,23 +1,24 @@
 # Changelog
 
-## Unreleased
-
-Development since 0.0.3. The previous changelog called the first changes in this section 0.0.4. The package manifest still reads 0.0.3.
+## 0.0.4 — 2026-12-09
 
 ### Solver API
 
 - Replaced `Equation` with methods on the `Solver` builder. Set the equation, initial condition, and interval on the builder, then call `run()` to obtain the final state.
+- Reduced the solver type to `Solver<T, P, Config>`. Its `SolverConfig` groups the problem, integrator, and events in `IVPConfig`, `IntegratorConfig`, and `EventConfig`. Type-changing setters return generic associated types, and the solver module now separates definitions, setters, and integration.
 - Made the solver generic over time and state types. The state can be a scalar, a compatible `nalgebra` vector, or a custom type satisfying `RealVectorSpace`.
 - Added `#[derive(State)]` for named and tuple structs, including nested tuples and arrays. Mark fields with `#[state(discrete)]` to carry discrete state alongside integrated quantities.
 - Replaced the previous equation and event convenience macros with closures passed directly to the builder. `StateRef` and `StateRefMut` expose current and previous state data, with history queries for values and derivatives.
+- Made the current derivative, previous time and point, and history mutable through `StateRefMut`.
 - Added `IntegrationInterval` for time bounds and simplified conversion of initial values. Use `InitFn` to supply a value history and, for neutral delay equations, a derivative history.
 
 ### Integration and history
 
 - Reworked Runge–Kutta tables around generic coefficients and const-sized stage and interpolation arrays. The built-in methods range from Euler and configurable second- and third-order schemes through RK4, RK43, and the default RKTP64.
 - Added `AutomaticStepsize` and a pluggable step-size controller. A scalar step size selects fixed stepping, and the integration loop retries steps rejected by the controller.
-- Moved retained times, states, stage derivatives, and discontinuities into `StateHistory`. Corrected history initialization and pruning and fixed boundary cases in interpolation and bisection.
-- Added the `Solver::initial_disco` field and builder method to seed discontinuities for delay propagation and moved delay configuration to `with_const_delay` and `with_delayed_argument`. Constant delays also extend the history window automatically. Propagation uses the supplied smoothing order.
+- Moved RK step computation to `ButcherTableu::make_step`. The current state and retained history cache fixed-size polynomial coefficients for dense output. Both expose `eval` and `eval_derivative` for values and derivatives. State types, callback views, and locator traits no longer take the RK stage count `S`.
+- Corrected history initialization and pruning and fixed boundary cases in interpolation and bisection.
+- Added `Solver::initial_disco` to seed discontinuities for delay propagation and moved delay configuration to `with_const_delay` and `with_delayed_argument`. Constant delays also extend the history window automatically. Delay propagators take a smoothing order and a maximum tracked discontinuity order.
 
 ### Events
 
@@ -26,9 +27,11 @@ Development since 0.0.3. The previous changelog called the first changes in this
 
 ### Examples, tests, and dependencies
 
-- Ported examples including scalar exponential growth, Lorenz, the bouncing ball, the egg billiard, and the delayed clamp and relay models. Several older examples and analytic comparisons remain commented out during the rewrite.
+- Ported examples including scalar exponential growth, Lorenz, the bouncing ball, the egg billiard, and the delayed clamp and relay models. Restored the linear DDE, linear and nonlinear neutral DDEs, harmonic oscillator, parameter switching, and terminal plotting examples.
 - Added tests for type inference, derived states, and Lyapunov exponent calculations, including the Lorenz system. Reworked the equation and delay-propagation tests for the new API.
-- Moved heterogeneous-list trait generation to the Git dependency `hlist2_trait_macro` and added local proc-macro crates for type substitution and state derivation. Removed the old collections module and benchmark targets during the rewrite.
+- Removed nightly feature gates from the library, tests, and examples, and removed the solver's dependency on the `replace` proc macro.
+- Vendored `hlist2_trait_macro` and configured it and `derive_state` as workspace packages with versioned local dependencies. Added license files and proc-macro package metadata.
+- Removed the old collections module and benchmark targets during the rewrite.
 
 ## 0.0.3 — 2025-07-16
 

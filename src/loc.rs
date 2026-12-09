@@ -445,14 +445,13 @@ pub mod filter {
 
     use super::*;
 
-    // FilterBeforeDetection
-    // FilterAfterDetection
-    // FilterLocated
+    // todo: rememeber why we are wrapping in fn
+    type PhantomState<T, Y, const I: usize, IC> = PhantomData<fn(T, Y, [(); I], IC)>;
 
     pub struct FilterAfterDetection<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
+        pub _state: PhantomState<T, Y, I, IC>,
     }
 
     impl<
@@ -492,7 +491,7 @@ pub mod filter {
     pub struct FilterBeforeDetection<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
+        pub _state: PhantomState<T, Y, I, IC>,
     }
 
     impl<
@@ -532,7 +531,7 @@ pub mod filter {
     pub struct FilterLocated<T, Y, const I: usize, IC, L, F> {
         pub loc: L,
         pub filter: F,
-        pub _state: std::marker::PhantomData<fn(T, Y, [(); I], IC)>,
+        pub _state: PhantomState<T, Y, I, IC>,
     }
 
     impl<
@@ -606,7 +605,7 @@ pub mod filter {
                         false
                     }
                 }),
-                _state: std::marker::PhantomData,
+                _state: PhantomData,
             }
         }
 
@@ -625,7 +624,7 @@ pub mod filter {
                         false
                     }
                 }),
-                _state: std::marker::PhantomData,
+                _state: PhantomData,
             }
         }
 
@@ -638,7 +637,7 @@ pub mod filter {
                 filter: StateFn::new(move |&StateRef::<T, Y, I, IC> { t, .. }| {
                     interval.contains(&t)
                 }),
-                _state: std::marker::PhantomData,
+                _state: PhantomData,
             }
         }
         fn on_times(
@@ -661,7 +660,7 @@ pub mod filter {
                         false
                     }
                 }),
-                _state: std::marker::PhantomData,
+                _state: PhantomData,
             }
         }
     }
@@ -890,6 +889,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
     loc_constructor! {is_true,      bool, IsTrue,      BisectionBool}
     loc_constructor! {is_false,     bool, IsFalse,     BisectionBool}
 
+    #[expect(clippy::type_complexity)]
     pub fn step<const I: usize, IC: InitialCondition<T, P>>() -> LocatorStateFn<
         T,
         P,
@@ -906,6 +906,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
         }
     }
 
+    #[expect(clippy::type_complexity)]
     pub fn propagated_discontinuity<
         const I: usize,
         IC: InitialCondition<T, P>,
@@ -930,7 +931,7 @@ impl<T: RealField + Copy, P: RealVectorSpace<T>> Locator<T, P> {
             ),
             detection: propagation::Propagation,
             location: location_method::Bisection,
-            _phantom: std::marker::PhantomData,
+            _phantom: PhantomData,
         }
     }
 }
