@@ -580,7 +580,6 @@ checksum = "f7eb54f4bac1a3a7b45a3dcd8b60d78a2d0c06857695fb8a47b913e50f52c3ad"
 [[package]]
 name = "hlist2_trait_macro"
 version = "0.1.0"
-source = "git+https://github.com/Danila-Bain/hlist2_trait_macro.git#0c5ccef65845496649401d1fc7dc7bc1f508f638"
 dependencies = [
  "hlist2",
  "proc-macro2",
